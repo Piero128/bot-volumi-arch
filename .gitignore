@@ -1,0 +1,7 @@
+chiavi/*.json
+config.json
+stato*.json
+fills*.csv
+registro*.log
+*.prima-*
+node_modules/

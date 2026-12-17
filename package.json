@@ -1,0 +1,24 @@
+{
+  "name": "bot-volumi-arch",
+  "version": "1.0.0",
+  "description": "Bot volumi su Arch Prime: coppia long ETH / short BTC con ordini limit",
+  "main": "bot.mjs",
+  "scripts": {
+    "start": "node bot.mjs",
+    "stato": "node bot.mjs stato",
+    "resoconto": "node bot.mjs resoconto",
+    "dashboard": "node dashboard.mjs",
+    "test": "node test-firma.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "@noble/curves": "^1.9.7",
+    "@noble/hashes": "^1.8.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Funzionamento del bot volumi su Arch Prime</title>
+<style>
+  @page { size: A4; margin: 16mm 15mm 16mm 15mm; }
+  :root { --ink:#14171c; --tenue:#5b6472; --linea:#d9dde3; --fondo:#f4f6f8; --verde:#1d8a5f; --rosso:#c23047; --acc:#2557d6; }
+  * { box-sizing: border-box; }
+  body { font: 10.4pt/1.5 "Inter", "Segoe UI", system-ui, sans-serif; color: var(--ink); margin: 0; }
+  h1 { font-size: 23pt; line-height: 1.15; margin: 0 0 4px; letter-spacing: -.3px; }
+  h2 { font-size: 14.5pt; margin: 22px 0 8px; padding-top: 8px; border-top: 2px solid var(--ink); break-after: avoid; }
+  h3 { font-size: 11pt; margin: 14px 0 4px; break-after: avoid; }
+  p { margin: 0 0 8px; }
+  ul, ol { margin: 0 0 8px; padding-left: 20px; } li { margin: 2px 0; }
+  .sotto { color: var(--tenue); font-size: 10pt; margin-bottom: 14px; }
+  .box { background: var(--fondo); border-radius: 8px; padding: 10px 14px; margin: 10px 0; break-inside: avoid; }
+  .box.att { background: #fdf3e1; border: 1px solid #e9c46a; }
+  .box.ok { background: #e8f5ee; border: 1px solid #9fd3b8; }
+  table { width: 100%; border-collapse: collapse; margin: 6px 0 10px; font-variant-numeric: tabular-nums; break-inside: avoid; }
+  th { text-align: left; font-size: 9pt; color: var(--tenue); font-weight: 600; border-bottom: 1.5px solid var(--ink); padding: 4px 6px; }
+  td { border-bottom: 1px solid var(--linea); padding: 4px 6px; vertical-align: top; }
+  td.n, th.n { text-align: right; white-space: nowrap; }
+  code { font: 9.2pt ui-monospace, Menlo, Consolas, monospace; background: var(--fondo); padding: 1px 4px; border-radius: 3px; }
+  .passi { counter-reset: p; list-style: none; padding: 0; }
+  .passi > li { counter-increment: p; position: relative; padding-left: 30px; margin: 7px 0; break-inside: avoid; }
+  .passi > li::before { content: counter(p); position: absolute; left: 0; top: 0; width: 21px; height: 21px; border-radius: 50%;
+    background: var(--ink); color: #fff; font-size: 9pt; font-weight: 700; text-align: center; line-height: 21px; }
+  .giro { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 10px 0 4px; break-inside: avoid; }
+  .giro div { border: 1.5px solid var(--ink); border-radius: 8px; padding: 7px 8px; font-size: 9pt; line-height: 1.35; }
+  .giro b { display: block; font-size: 9.6pt; margin-bottom: 2px; }
+  .giro .t { color: var(--tenue); font-size: 8.4pt; display: block; margin-top: 3px; }
+  .fonte { color: var(--tenue); font-size: 8.6pt; }
+  .copertina { border-bottom: 3px solid var(--ink); padding-bottom: 10px; margin-bottom: 10px; }
+  .num { font-size: 19pt; font-weight: 700; display: block; line-height: 1.1; }
+  .tre { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; }
+  .tre > div { background: var(--fondo); border-radius: 8px; padding: 9px 12px; }
+  .tre small { color: var(--tenue); font-size: 8.8pt; }
+  .salto { break-before: page; }
+</style>
+</head>
+<body>
+
+<div class="copertina">
+  <h1>Bot volumi su Arch Prime</h1>
+  <div class="sotto">Come funziona, quanto costa, come si attiva. Dati aggiornati al 17 dicembre 2026.</div>
+</div>
+
+<div class="tre">
+  <div><small>Volume a giro</small><span class="num">2.000 $</span><small>25 giri ≈ 50.000 $ al giorno</small></div>
+  <div><small>Costo ogni 10.000 $ di volume</small><span class="num">3,5-4,5 $</span><small>simulato 3,44 $ · giorni peggiori 4,63 $</small></div>
+  <div><small>Capitale consigliato</small><span class="num">600 $</span><small>in aUSD sul conto Perps</small></div>
+</div>
+
+<div class="box"><b>In una frase.</b> Il bot apre una coppia di posizioni opposte dello stesso valore (long ETH e short BTC, 500 $ ciascuna),
+la tiene 20-45 minuti e la chiude, solo con ordini limit al prezzo del market maker, poi ricomincia. Ogni giro fa 2.000 $ di volume su Arch Prime.
+Dato che ETH e BTC si muovono quasi insieme, il guadagno di una gamba compensa in gran parte la perdita dell'altra:
+il costo vero sono le commissioni e un po' di prezzo, circa 3,5-4,5 $ ogni 10.000 $ di volume.</div>
+
+<h2>1. Entrare in Arch Prime e depositare</h2>
+<p class="fonte">Passaggi visti nell'app di Arch il 12 e 13 dicembre 2026. L'app può cambiare: se una schermata è diversa, segui quella.</p>
+<ol class="passi">
+  <li><b>Accesso.</b> Vai su <code>app.arch.network</code>. Finché Arch Prime è "coming soon" serve iscriversi alla lista d'attesa
+    con questo link: <a href="https://app.arch.network/waitlist?ref=c09c948bb6f6167593ebacec1c48886c"><code>app.arch.network/waitlist?ref=c09c948bb6f6167593ebacec1c48886c</code></a>, oppure avere un invito. Si entra con un wallet, con Google o con l'email.</li>
+  <li><b>Deposito.</b> Apri il deposito dalla pagina <b>Trade</b> (indirizzo diretto <code>app.arch.network/trade?flow=deposit</code>). Le reti da cui si può depositare sono: Arch Network, Bitcoin,
+    Hyperliquid, Ethereum, Base, Arbitrum One, BNB Smart Chain e Solana. Si collega un wallet (per esempio Rabby, Coinbase Wallet, Phantom,
+    OKX, Rainbow, Trust) oppure si manda all'indirizzo di deposito mostrato dall'app.</li>
+  <li><b>Quale moneta: USDC.</b> Su Ethereum, Arbitrum One, Base e Solana l'app dice "send <b>USDC</b> to your deposit address".
+    USDT non compare da nessuna parte e nello swap dell'app non esiste: <b>non mandare USDT a un indirizzo pensato per USDC</b>, rischi di perderli.
+    La prima volta manda pochi USDC e controlla che arrivino, poi il resto.</li>
+  <li><b>Dove arrivano.</b> I soldi arrivano sul conto <b>Spot</b> e dentro Arch sono dollari aUSD (la documentazione dice che il collaterale
+    dei perp è "aUSD on Arch Network"; archUSD è coperto 1 a 1 da USDC in custodia presso BitGo e Copper).</li>
+  <li><b>Sposta su Perps.</b> Nella pagina <b>Trade</b>, in basso a destra sotto "Account Equity", premi <b>Transfer Perps ⇄ Spot</b>,
+    scegli da Spot a Perps, scrivi l'importo e conferma. <b>Il bot usa solo il conto Perps</b>: se resta a zero, la API key non funziona.</li>
+</ol>
+<p class="fonte">Fonti: app.arch.network (pagine Deposit e Trade, viste il 12-13/12/2026); arch.network/docs/perps-api ("Collateral is aUSD on Arch Network");
+arch.network/docs/prime/08-glossary (archUSD). Prelievi: li firma solo il wallet, dopo che i movimenti sono registrati sulla catena (circa una volta al minuto).</p>
+
+<h2>2. Attivare la API key</h2>
+<p>La API key è il permesso che usa il bot per mandare ordini al posto tuo. <b>Non può prelevare</b>: al massimo può fare trading sul conto Perps.</p>
+<ol class="passi">
+  <li>Con i fondi già su Perps, apri <code>app.arch.network/api-keys</code> e premi <b>Generate API key</b>.</li>
+  <li>Il wallet ti chiede una <b>firma</b>: è solo una firma, non parte nessuna transazione e non si paga niente.</li>
+  <li>Premi <b>Download key</b>. La chiave segreta viene mostrata <b>una volta sola</b>: se perdi il file, ne generi un'altra.
+    Il file contiene quattro campi: <code>networkId</code>, <code>account</code>, <code>publicKey</code>, <code>secretKey</code>.</li>
+  <li>Metti il file nella cartella <code>chiavi/</code> del bot con il nome <code>arch-prime-api-key-mainnet.json</code>.</li>
+  <li><b>Non mandarlo a nessuno</b>, nemmeno in chat a un assistente: chi ha il file può fare trading sul tuo conto.</li>
+</ol>
+<div class="box"><b>Dura 30 giorni.</b> All'avvio il bot scrive quanti giorni restano e avvisa sotto i 3; con meno di 1 giorno si ferma da solo.
+Per rinnovarla rifai i passi 1-4 e sostituisci il file. Ogni conto può avere fino a 8 chiavi attive, una vale solo per la rete principale (mainnet).</div>
+<p class="fonte">Fonti: arch.network/docs/perps-api (sezione API keys), arch.network/docs/perps-api/errors-and-limits, arch.network/docs/perps-api/signing.</p>
+
+<h2>3. Come funziona un giro</h2>
+<div class="giro">
+  <div><b>1. Prima gamba</b>Long ETH o short BTC (a caso), limit al prezzo del maker (ask per comprare, bid per vendere): si esegue subito; se il prezzo si sposta prima, è riproposto dopo 5 s.<span class="t">di solito pochi secondi</span></div>
+  <div><b>2. Paletti</b>Sulla gamba aperta: stop e take profit sull'exchange a ±10 $.<span class="t">restano anche se il bot si ferma</span></div>
+  <div><b>3. Seconda gamba</b>Limit al prezzo del maker, come la prima; intanto uno stop di protezione la apre comunque se il prezzo scappa dello 0,15%.<span class="t">di solito pochi secondi</span></div>
+  <div><b>4. Tenuta</b>Coppia aperta 20-45 minuti, con stop e take profit su tutte e due le gambe.<span class="t">chiude prima se il guadagno copre i costi</span></div>
+  <div><b>5. Chiusura</b>Chiude le due gambe a limit (con lo stop di protezione), poi pausa 5-20 minuti.<span class="t">2.000 $ di volume a giro</span></div>
+</div>
+<p class="fonte">Nessun ordine a mercato: tutto a limit, tranne gli stop, che scattano solo in caso di movimento forte.</p>
+
+<h3>Perché una coppia ETH / BTC</h3>
+<p>Su un conto Arch c'è una sola posizione per mercato, quindi non si possono tenere long e short sullo stesso BTC. La coppia long ETH + short BTC
+ci si avvicina: i due prezzi si muovono quasi sempre insieme. Non è però una copertura perfetta:
+mentre la coppia è aperta conta la <b>differenza</b> fra ETH e BTC, che nella prova storica si è mossa in media dell'1,4% al giorno.
+Per questo ogni gamba ha stop e take profit a ±10 $.</p>
+
+<h3>Le protezioni</h3>
+<table>
+  <tr><th>Protezione</th><th>Cosa fa</th></tr>
+  <tr><td>Stop e take profit ±10 $</td><td>Su ogni gamba appena aperta, sull'exchange: valgono anche a bot spento o senza internet. Se uno scatta, il bot chiude subito anche l'altra gamba.</td></tr>
+  <tr><td>Stop di protezione</td><td>Mentre una gamba è aperta da sola: apre o chiude l'altra se il prezzo scappa dello 0,15%.</td></tr>
+  <tr><td>Chiusura a pari</td><td>Se durante la tenuta la coppia guadagna abbastanza da coprire commissioni e spread del giro, chiude subito.</td></tr>
+  <tr><td>Tetto di perdita</td><td>Se il conto perde più di 30 $ nel giorno, il bot si ferma fino al giorno dopo.</td></tr>
+  <tr><td>Ore ferme 13-18</td><td>Niente giri nuovi nelle ore in cui la coppia si è mossa di più nell'ultimo anno (dati orari).</td></tr>
+  <tr><td>Stop mancante</td><td>Se Arch rifiuta lo stop di una gamba (3 tentativi), il bot non tiene la coppia aperta: chiude subito il giro.</td></tr>
+  <tr><td>Rete e server</td><td>Se Arch o internet non rispondono, riprova da solo per 10 minuti senza rischio di ordini doppi; poi si ferma e chiude una gamba alla volta, lasciando gli stop sull'altra.</td></tr>
+  <tr><td>Ripartenza pulita</td><td>All'avvio chiude sempre le posizioni rimaste da un giro interrotto.</td></tr>
+</table>
+
+<h2>4. Quanto costa</h2>
+<p>Ogni esecuzione contro il market maker di Arch paga <b>0,02%</b> di commissione, anche quando l'ordine è un limit in attesa:
+su Arch c'è un solo market maker e non esiste lo sconto "maker" degli altri exchange. Le esecuzioni contro un altro trader (tipo "cross")
+a volte non pagano. A questo si aggiunge il <b>prezzo</b>: metà spread a ogni esecuzione più il movimento della coppia mentre è aperta,
+che a volte guadagna e a volte perde.</p>
+
+<table>
+  <tr><th>Ogni 10.000 $ di volume</th><th class="n">giorno medio</th><th class="n">5% dei giorni peggiori</th></tr>
+  <tr><td>Commissioni</td><td class="n">2,00 $</td><td class="n">2,00 $</td></tr>
+  <tr><td>Prezzo (spread + movimento della coppia)</td><td class="n">1,44 $</td><td class="n">2,63 $</td></tr>
+  <tr><td><b>Totale</b></td><td class="n"><b>3,44 $ (0,034%)</b></td><td class="n"><b>4,63 $ (0,046%)</b></td></tr>
+</table>
+
+<table>
+  <tr><th>Volume</th><th class="n">giorno medio</th><th class="n">giorni peggiori</th></tr>
+  <tr><td>10.000 $</td><td class="n">3,44 $</td><td class="n">4,63 $</td></tr>
+  <tr><td>50.000 $ (un giorno pieno, 25 giri)</td><td class="n">circa 17 $</td><td class="n">circa 23 $</td></tr>
+  <tr><td>1.500.000 $ (30 giorni da 50.000 $)</td><td class="n">circa 520 $</td><td class="n">-</td></tr>
+</table>
+<p class="fonte"><b>Simulazione</b> su 14 giorni di prezzi al secondo (Binance, che segue Arch al 99%) con le regole attuali e gli ordini al prezzo del maker:
+commissione 0,02% a ogni esecuzione, fatta a 100.000 $ al giorno e riportata qui a 10.000 e 50.000 $. Con gli ordini a metà spread della versione di prima
+la stessa simulazione costava di più (4,68 $ ogni 10.000 $). I giri veri con questo metodo sono iniziati il 17/12/2026: i numeri vanno confermati.</p>
+
+<h3>Quanto può oscillare</h3>
+<ul>
+  <li>Nella simulazione su 14 giorni il giorno medio costa circa 17 $ su 50.000 $; nel 5% dei giorni peggiori <b>circa 23 $</b>.</li>
+  <li>Quando una gamba tocca lo stop perde circa 10 $, meno quello che intanto ha guadagnato l'altra; nella simulazione succede in circa 2 giri su 100. Il tetto di 30 $ ferma la giornata.</li>
+  <li>Lo stop di protezione costa caro quando scatta (circa 0,85 $ per gamba, misurato), per questo resta solo una protezione: con gli ordini al prezzo del maker, nella simulazione non è mai scattato.</li>
+  <li>Il funding (pagamento orario fra long e short) su questa coppia vale pochi centesimi al giorno.</li>
+</ul>
+
+<h2>5. Capitale e leva</h2>
+<p>I 500 $ per lato sono il <b>valore della posizione</b>, non i soldi messi. Con leva 3 il margine bloccato è (500 + 500) / 3 ≈ 333 $.
+Con 600 $ sul conto restano circa 270 $ liberi per le oscillazioni e per gli stop: la liquidazione è lontanissima.</p>
+<table>
+  <tr><th>Conto su Perps</th><th>Lati consigliati</th><th class="n">volume a giro</th><th class="n">giri per 50.000 $</th></tr>
+  <tr><td>300 $</td><td>250 $ + 250 $</td><td class="n">1.000 $</td><td class="n">50 (meglio un obiettivo più basso)</td></tr>
+  <tr><td>600 $</td><td>500 $ + 500 $ (configurazione di serie)</td><td class="n">2.000 $</td><td class="n">25</td></tr>
+  <tr><td>1.200 $</td><td>1.000 $ + 1.000 $</td><td class="n">4.000 $</td><td class="n">13</td></tr>
+</table>
+<p>Il costo per dollaro di volume non cambia con la taglia: cambiano solo quanti giri servono e quanto oscilla il conto.
+Se aumenti i lati, aumenta in proporzione anche la cifra di stop e take profit (<code>sl_tp_usd</code>) e il tetto di perdita.</p>
+
+<h2>6. Installare e avviare</h2>
+<p><b>Scaricarlo:</b> servono Git (git-scm.com) e Node.js 20 o più recente (nodejs.org). In un terminale:
+<code>git clone https://github.com/Piero128/bot-volumi-arch.git</code>, poi <code>cd bot-volumi-arch</code> e <code>npm ci</code>.
+Non scaricarlo come ZIP: senza <code>git clone</code> non si aggiorna.</p>
+<p><b>Il modo più semplice per configurarlo:</b> apri la cartella del bot con un agente (Claude Code, Codex...) e scrivi "configurami il bot".
+Le istruzioni per l'agente sono nel file <code>AGENTS.md</code>: ti guida passo per passo e non manda mai ordini veri al posto tuo.</p>
+<ol class="passi">
+  <li>Nella cartella del bot: <code>node test-firma.mjs</code> (deve dire "firma OK").</li>
+  <li>Metti il file della API key in <code>chiavi/</code> (capitolo 2).</li>
+  <li><b>Prova in simulazione</b>: le regole di serie (<code>config.predefinita.json</code>) partono in simulazione. Lancia <code>node bot.mjs</code> e guarda un giro intero:
+    prezzi veri, ordini finti.</li>
+  <li><b>Dal vero</b>: crea <code>config.json</code> con dentro <code>{ "simulazione": false }</code> (solo le tue modifiche: le regole di serie restano in <code>config.predefinita.json</code>, che non va toccato) e lancia <code>node bot.mjs</code>. Lascia il terminale aperto e il computer acceso e collegato
+    alla corrente, <b>senza sospensione</b> (il coperchio chiuso di un portatile di solito lo sospende).</li>
+  <li>Per fermarlo: <b>Ctrl+C una volta</b>. Il bot chiude il giro in corso e si ferma senza posizioni aperte.</li>
+</ol>
+
+<h3>Aggiornarlo</h3>
+<p>Quando esce una versione nuova il bot scrive nel registro (e nella dashboard) <b>"C'È UNA VERSIONE NUOVA DEL BOT"</b>.
+Fermalo con Ctrl+C una volta, lancia <code>./aggiorna.sh</code> (Linux e Mac) o fai doppio clic su <code>aggiorna.bat</code> (Windows), poi riavvialo con <code>node bot.mjs</code>.
+I tuoi file (<code>config.json</code>, <code>chiavi/</code>, <code>stato.json</code>, registro ed esecuzioni) non vengono toccati.</p>
+
+<h3>La dashboard</h3>
+<p>In un secondo terminale: <code>node dashboard.mjs</code>, poi apri <b>http://localhost:8091</b> nel browser. È visibile solo dal tuo computer,
+si aggiorna ogni 15 secondi e non comanda niente. Mostra:</p>
+<ul>
+  <li>stato del bot (attivo, in pausa, oppure "fermo?" se non si muove da troppo tempo);</li>
+  <li>valore del conto, risultato di oggi diviso in pnl, commissioni e funding, volume di oggi sull'obiettivo e costo sul volume;</li>
+  <li>la coppia aperta: entrata, prezzo attuale, guadagno o perdita, e a che prezzo scattano stop e take profit, in dollari;</li>
+  <li>ordini aperti sull'exchange, ultime esecuzioni, risultati giorno per giorno, registro del bot e regole attive.</li>
+</ul>
+
+<h3>Comandi utili</h3>
+<table>
+  <tr><th>Comando</th><th>Cosa fa</th></tr>
+  <tr><td><code>node bot.mjs</code></td><td>avvia il bot</td></tr>
+  <tr><td><code>node dashboard.mjs</code></td><td>dashboard su http://localhost:8091</td></tr>
+  <tr><td><code>node bot.mjs stato</code></td><td>posizioni, conto e volume di oggi</td></tr>
+  <tr><td><code>node bot.mjs resoconto</code></td><td>costi veri giorno per giorno</td></tr>
+  <tr><td><code>node bot.mjs chiudi</code></td><td>annulla gli ordini del bot e chiude le due gambe</td></tr>
+  <tr><td><code>./aggiorna.sh</code> / <code>aggiorna.bat</code></td><td>scarica l'ultima versione (a bot fermo)</td></tr>
+</table>
+
+<h2>7. Rischi e cose che non sappiamo</h2>
+<ul>
+  <li><b>Valore dell'airdrop non noto:</b> i punti si accreditano ogni giorno (pagina Rewards), ma quanto valgano il volume e i punti non è ancora noto.</li>
+  <li><b>Regole su più conti:</b> la documentazione non dice niente su wash trading o conti collegati. Ognuno usi il proprio conto, il proprio wallet e i propri soldi.</li>
+  <li><b>Exchange nuovo:</b> un solo market maker e un dollaro interno (aUSD) coperto da USDC in custodia: la documentazione stessa ricorda che archUSD può valere meno di un dollaro.</li>
+  <li><b>Coppia non perfetta:</b> ETH e BTC a volte si separano; stop e tetto di perdita limitano il danno, non lo annullano.</li>
+  <li><b>Computer acceso:</b> se il computer si spegne o si sospende con la coppia aperta, restano solo stop e take profit sull'exchange; al riavvio il bot chiude tutto e riparte.</li>
+  <li><b>Chiave da rinnovare</b> ogni 30 giorni, e da non condividere mai.</li>
+</ul>
+
+<h2>Glossario</h2>
+<table>
+  <tr><td><b>Perp</b></td><td>contratto che segue il prezzo di una moneta senza scadenza; si può andare long (sale) o short (scende).</td></tr>
+  <tr><td><b>Gamba</b></td><td>una delle due posizioni della coppia.</td></tr>
+  <tr><td><b>Limit al prezzo del maker</b></td><td>ordine limit al miglior prezzo offerto dal market maker (ask per comprare, bid per vendere): si esegue subito, ma non a un prezzo peggiore di quello.</td></tr>
+  <tr><td><b>Stop / stop-limit</b></td><td>ordine che si attiva quando il prezzo tocca un livello; serve a limitare le perdite.</td></tr>
+  <tr><td><b>Take profit</b></td><td>ordine che chiude una posizione in guadagno a un prezzo fissato.</td></tr>
+  <tr><td><b>Leva e margine</b></td><td>con leva 3 si blocca un terzo del valore della posizione come garanzia (margine).</td></tr>
+  <tr><td><b>Funding</b></td><td>piccolo pagamento orario fra chi è long e chi è short, che tiene il perp vicino al prezzo vero.</td></tr>
+  <tr><td><b>aUSD</b></td><td>il dollaro interno di Arch usato come garanzia dei perp.</td></tr>
+  <tr><td><b>API key</b></td><td>permesso per il bot di fare trading sul conto, senza poter prelevare; dura 30 giorni.</td></tr>
+</table>
+<p class="fonte" style="margin-top:14px">Questo documento non è una consulenza finanziaria né fiscale.</p>
+
+</body>
+</html>

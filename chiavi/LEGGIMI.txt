@@ -1,0 +1,2 @@
+Metti qui il file scaricato da app.arch.network/api-keys (Download key), con il nome
+arch-prime-api-key-mainnet.json. Non mandarlo a nessuno: chi lo ha può fare trading sul tuo conto.

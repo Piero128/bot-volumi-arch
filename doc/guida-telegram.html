@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><title>Creare il tuo bot Telegram</title>
+<style>
+body{font-family:system-ui,sans-serif;max-width:640px;margin:32px auto;padding:0 20px;line-height:1.55;color:#1a1a1a}
+h1{font-size:24px}h2{font-size:17px;margin-top:26px}
+code{background:#f0f0f0;padding:1px 5px;border-radius:4px;font-size:14px;word-break:break-all}
+.nota{background:#fff4e0;border-left:4px solid #e0a030;padding:10px 14px;margin:16px 0}
+</style></head><body>
+<h1>Creare il tuo bot Telegram personale</h1>
+<p>Ti servono 5 minuti e l'app di Telegram. Alla fine avrai due cose: il <b>token</b> e il tuo <b>chat id</b>.</p>
+
+<h2>1. Crea il bot con BotFather</h2>
+<ol>
+<li>In Telegram cerca <b>@BotFather</b> (quello ufficiale, con la spunta blu) e aprilo.</li>
+<li>Premi <b>Avvia</b> (Start), poi scrivi <code>/newbot</code>.</li>
+<li>Ti chiede il <b>nome</b>: quello che vedrai in chat, ad esempio <i>Il mio bot Arch</i>. Puoi cambiarlo quando vuoi.</li>
+<li>Poi ti chiede lo <b>username</b>, cioè il nome per trovarlo. Le regole sono queste:
+  <ul><li>deve finire con <code>bot</code> (ad esempio <code>mario_arch_bot</code>);</li>
+  <li>da 5 a 32 caratteri, solo lettere senza accenti, numeri e trattino basso <code>_</code>;</li>
+  <li>dopo <b>non si può più cambiare</b>.</li></ul></li>
+<li>BotFather risponde con un messaggio che contiene il <b>token</b>, che somiglia a questo:<br>
+<code>110201543:AAHdqTcvCH1vGWJxfSeofSAs0K5PALDsaw</code><br>
+Copialo e tienilo da parte.</li>
+</ol>
+
+<div class="nota"><b>Il token è come una password.</b> Chi lo ha può comandare il tuo bot: non metterlo in chat di gruppo e non pubblicarlo da nessuna parte.
+Se ti sfugge o lo perdi, scrivi <code>/token</code> a BotFather e scegli il bot: te ne dà uno nuovo e quello vecchio smette di funzionare.</div>
+
+<h2>2. Scrivi tu per primo al bot</h2>
+<p>Un bot non può scriverti se prima non gli hai scritto tu. Nel messaggio di BotFather c'è il link al tuo bot (<code>t.me/username_del_bot</code>): aprilo, premi <b>Avvia</b> e mandagli un messaggio qualsiasi, ad esempio <i>ciao</i>.</p>
+
+<h2>3. Trova il tuo chat id</h2>
+<ol>
+<li>Apri il browser e scrivi nella barra degli indirizzi questo link, mettendo il tuo token al posto di <code>TOKEN</code> (la parola <code>bot</code> davanti resta attaccata al token, senza spazi):<br>
+<code>https://api.telegram.org/botTOKEN/getUpdates</code></li>
+<li>Esce una pagina di testo. Cerca <code>"chat":{"id":</code>: il numero subito dopo è il tuo <b>chat id</b> (ad esempio <code>"chat":{"id":123456789</code>).</li>
+<li>Se la pagina mostra solo <code>{"ok":true,"result":[]}</code>, manda un altro messaggio al bot e ricarica la pagina. Telegram tiene i messaggi solo per 24 ore, quindi fallo subito dopo avergli scritto.</li>
+</ol>
+
+<h2>4. Collega il bot Telegram al bot dei volumi</h2>
+<ol>
+<li>Metti il file <code>TELEGRAM.md</code> nella cartella del bot dei volumi, accanto ad <code>AGENTS.md</code>.</li>
+<li>Apri il tuo agente (Claude Code, Codex o simili) in quella cartella e scrivigli: <i>«Leggi TELEGRAM.md e prepara gli avvisi Telegram»</i>.</li>
+<li>Quando te lo chiede, scrivi tu token e chat id nel file <code>chiavi/telegram.json</code>: non incollarli nella chat con l'agente.</li>
+</ol>
+<p>Riceverai solo gli avvisi importanti (stop scattato, errori, bot fermo), la risposta al comando <code>/stato</code> e un riassunto alle 21:05. Dal telefono non si possono dare ordini al bot.</p>
+<p style="font-size:13px;color:#666">Fonte: documentazione ufficiale di Telegram, core.telegram.org/bots/features (BotFather), core.telegram.org/bots/tutorial e core.telegram.org/bots/api (getUpdates).</p>
+</body></html>

@@ -1,0 +1,29 @@
+{
+  "simulazione": true,
+  "rete": "https://perps.arch.network",
+  "chiave": "chiavi/arch-prime-api-key-mainnet.json",
+  "gambe": {
+    "ETH-PERP": 500,
+    "BTC-PERP": -500
+  },
+  "leva": 3,
+  "volume_giornaliero_usd": 50000,
+  "tenuta_min": [
+    20,
+    45
+  ],
+  "pausa_min": [
+    5,
+    20
+  ],
+  "attesa_limit_s": 5,
+  "stop_bps": 15,
+  "slippage_stop_bps": 30,
+  "tetto_perdita_usd": 30,
+  "sl_tp_usd": 10,
+  "chiudi_a_pari": true,
+  "ore_ferme": [
+    13,
+    18
+  ]
+}
