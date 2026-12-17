@@ -3,6 +3,7 @@
 // Uso: node dashboard.mjs        (PORTA=8092 node dashboard.mjs per un'altra porta)
 import { createServer } from "node:http";
 import { readFileSync, existsSync } from "node:fs";
+import { pathToFileURL } from "node:url";
 
 // config.predefinita.json arriva con gli aggiornamenti; config.json (personale, mai sovrascritto) contiene solo i campi cambiati
 const leggiJson = (f) => existsSync(f) ? JSON.parse(readFileSync(f, "utf8")) : {};
@@ -89,7 +90,8 @@ function attivita() {
   return cacheAttivita.v;
 }
 
-async function dati() {
+// leggero = senza punti, classifica e attività (per gli avvisi di telegram.mjs, che leggono spesso)
+export async function dati(leggero = false) {
   const out = {
     ora: Date.now(), simulazione: SIM,
     config: { gambe: cfg.gambe, obiettivo: cfg.volume_giornaliero_usd, ore_ferme: cfg.ore_ferme ?? [0, 0], sl_tp_usd: cfg.sl_tp_usd,
@@ -107,12 +109,13 @@ async function dati() {
     conto, stats, fills: fills.sort((x, y) => x.id - y.id).slice(-200),
     mercati: Object.fromEntries(mercati.map((m) => [m.market, { symbol: m.symbol, lots_per_unit: m.lots_per_unit, mark_price: m.mark_price, bid: m.bid, ask: m.ask }])),
     chiave_scade_ms: k ? Number(k.valid_until_ms) : null, chiave_scaduta: k ? k.expired : null,
-    punti: await punti(a), classifica: await classifica(a), attivita: attivita(),
   });
+  if (!leggero) Object.assign(out, { punti: await punti(a), classifica: await classifica(a), attivita: attivita() });
   return out;
 }
 
-createServer(async (q, r) => {
+// il server parte solo con node dashboard.mjs, non quando telegram.mjs importa dati()
+if (import.meta.url === pathToFileURL(process.argv[1]).href) createServer(async (q, r) => {
   try {
     if (q.url === "/dati") {
       const d = await dati();

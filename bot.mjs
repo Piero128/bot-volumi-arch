@@ -356,7 +356,7 @@ function controllaAggiornamenti() {
     execFileSync("git", ["fetch", "-q"], { stdio: "ignore", timeout: 30_000 });
     if (Number(execFileSync("git", ["rev-list", "--count", "HEAD..@{u}"], { stdio: ["ignore", "pipe", "ignore"] }).toString()) > 0) {
       avvisato = true;
-      log("C'È UNA VERSIONE NUOVA DEL BOT: fermalo con Ctrl+C (una volta), poi lancia aggiorna.sh (Windows: aggiorna.bat) e riavvialo");
+      log("C'È UNA VERSIONE NUOVA DEL BOT: fermalo con Ctrl+C (una volta), poi lancia aggiorna.sh (Windows: aggiorna.bat) e riavvialo con node avvia.mjs");
     }
   } catch {} // niente git o niente rete: nessun avviso, il bot va avanti
 }

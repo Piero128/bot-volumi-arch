@@ -163,28 +163,32 @@ Con 600 $ sul conto restano circa 270 $ liberi per le oscillazioni e per gli sto
 Se aumenti i lati, aumenta in proporzione anche la cifra di stop e take profit (<code>sl_tp_usd</code>) e il tetto di perdita.</p>
 
 <h2>6. Installare e avviare</h2>
-<p><b>Scaricarlo:</b> servono Git (git-scm.com) e Node.js 20 o più recente (nodejs.org). In un terminale:
-<code>git clone https://github.com/Piero128/bot-volumi-arch.git</code>, poi <code>cd bot-volumi-arch</code> e <code>npm ci</code>.
-Non scaricarlo come ZIP: senza <code>git clone</code> non si aggiorna.</p>
-<p><b>Il modo più semplice per configurarlo:</b> apri la cartella del bot con un agente (Claude Code, Codex...) e scrivi "configurami il bot".
-Le istruzioni per l'agente sono nel file <code>AGENTS.md</code>: ti guida passo per passo e non manda mai ordini veri al posto tuo.</p>
+<p><b>Lo fa il tuo Claude.</b> Apri Claude Code (o un agente simile) sul computer che resterà acceso e scrivigli:
+<i>«Installa e avvia per me il bot di questo repository: https://github.com/Piero128/bot-volumi-arch. Clonalo, poi segui AGENTS.md passo per passo.»</i>
+Installa i programmi che mancano, scarica il bot, fa una prova in simulazione, sistema la API key, collega Telegram e lo avvia.
+A te chiede solo quello che non può fare al posto tuo:</p>
 <ol class="passi">
-  <li>Nella cartella del bot: <code>node test-firma.mjs</code> (deve dire "firma OK").</li>
-  <li>Metti il file della API key in <code>chiavi/</code> (capitolo 2).</li>
-  <li><b>Prova in simulazione</b>: le regole di serie (<code>config.predefinita.json</code>) partono in simulazione. Lancia <code>node bot.mjs</code> e guarda un giro intero:
-    prezzi veri, ordini finti.</li>
-  <li><b>Dal vero</b>: crea <code>config.json</code> con dentro <code>{ "simulazione": false }</code> (solo le tue modifiche: le regole di serie restano in <code>config.predefinita.json</code>, che non va toccato) e lancia <code>node bot.mjs</code>. Lascia il terminale aperto e il computer acceso e collegato
-    alla corrente, <b>senza sospensione</b> (il coperchio chiuso di un portatile di solito lo sospende).</li>
-  <li>Per fermarlo: <b>Ctrl+C una volta</b>. Il bot chiude il giro in corso e si ferma senza posizioni aperte.</li>
+  <li>entrare su Arch con il tuo wallet e mettere i fondi sul conto Perps (capitolo 1);</li>
+  <li>scaricare la API key (capitolo 2): il file lo trova e lo sistema lui;</li>
+  <li>se vuoi Telegram: creare il bot con BotFather e incollare il token nel file che ti apre (<code>Guida bot Telegram.pdf</code>);</li>
+  <li>dire <b>sì</b> prima di partire con i soldi veri: senza il tuo sì lavora solo in simulazione.</li>
 </ol>
+<p>Il bot gira in una finestra del terminale: lasciala aperta e il computer acceso e collegato alla corrente, <b>senza sospensione</b>
+(il coperchio chiuso di un portatile di solito lo sospende). Per fermarlo: <b>Ctrl+C una volta</b> in quella finestra; il bot chiude il giro in corso
+e si ferma senza posizioni aperte. Dopo un riavvio del computer non riparte da solo: chiedi al tuo Claude «riavvia il bot».</p>
 
 <h3>Aggiornarlo</h3>
-<p>Quando esce una versione nuova il bot scrive nel registro (e nella dashboard) <b>"C'È UNA VERSIONE NUOVA DEL BOT"</b>.
-Fermalo con Ctrl+C una volta, lancia <code>./aggiorna.sh</code> (Linux e Mac) o fai doppio clic su <code>aggiorna.bat</code> (Windows), poi riavvialo con <code>node bot.mjs</code>.
-I tuoi file (<code>config.json</code>, <code>chiavi/</code>, <code>stato.json</code>, registro ed esecuzioni) non vengono toccati.</p>
+<p>Quando esce una versione nuova arriva l'avviso <b>"C'è una versione nuova del bot"</b> (Telegram, registro e dashboard).
+Chiedi al tuo Claude «aggiorna il bot». A mano: Ctrl+C una volta, <code>./aggiorna.sh</code> (Linux e Mac) o doppio clic su <code>aggiorna.bat</code> (Windows),
+poi <code>node avvia.mjs</code>. I tuoi file (<code>config.json</code>, <code>chiavi/</code>, <code>stato.json</code>, registro ed esecuzioni) non vengono toccati.</p>
+
+<h3>Telegram</h3>
+<p>Un bot Telegram personale, solo per Arch e solo in lettura: menu a pulsanti con conto, esecuzioni, giorni, ordini, punti, classifica, attività della rete
+e valore stimato dei punti; avvisi solo quando serve (stop scattato, gamba sola, bot fermo, tetto di perdita, API key in scadenza, versione nuova);
+riassunto alle 21:05. Dal telefono non si possono dare ordini.</p>
 
 <h3>La dashboard</h3>
-<p>In un secondo terminale: <code>node dashboard.mjs</code>, poi apri <b>http://localhost:8091</b> nel browser. È visibile solo dal tuo computer,
+<p>Parte insieme al bot: apri <b>http://localhost:8091</b> nel browser. È visibile solo dal tuo computer,
 si aggiorna ogni 15 secondi e non comanda niente. Mostra:</p>
 <ul>
   <li>stato del bot (attivo, in pausa, oppure "fermo?" se non si muove da troppo tempo);</li>
@@ -196,8 +200,7 @@ si aggiorna ogni 15 secondi e non comanda niente. Mostra:</p>
 <h3>Comandi utili</h3>
 <table>
   <tr><th>Comando</th><th>Cosa fa</th></tr>
-  <tr><td><code>node bot.mjs</code></td><td>avvia il bot</td></tr>
-  <tr><td><code>node dashboard.mjs</code></td><td>dashboard su http://localhost:8091</td></tr>
+  <tr><td><code>node avvia.mjs</code></td><td>avvia bot, dashboard (http://localhost:8091) e Telegram</td></tr>
   <tr><td><code>node bot.mjs stato</code></td><td>posizioni, conto e volume di oggi</td></tr>
   <tr><td><code>node bot.mjs resoconto</code></td><td>costi veri giorno per giorno</td></tr>
   <tr><td><code>node bot.mjs chiudi</code></td><td>annulla gli ordini del bot e chiude le due gambe</td></tr>

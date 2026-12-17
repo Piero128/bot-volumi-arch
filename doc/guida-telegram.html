@@ -7,7 +7,7 @@ code{background:#f0f0f0;padding:1px 5px;border-radius:4px;font-size:14px;word-br
 .nota{background:#fff4e0;border-left:4px solid #e0a030;padding:10px 14px;margin:16px 0}
 </style></head><body>
 <h1>Creare il tuo bot Telegram personale</h1>
-<p>Ti servono 5 minuti e l'app di Telegram. Alla fine avrai due cose: il <b>token</b> e il tuo <b>chat id</b>.</p>
+<p>Ti servono 5 minuti e l'app di Telegram. Alla fine avrai il <b>token</b> del tuo bot: al resto pensa il tuo Claude.</p>
 
 <h2>1. Crea il bot con BotFather</h2>
 <ol>
@@ -24,25 +24,21 @@ Copialo e tienilo da parte.</li>
 </ol>
 
 <div class="nota"><b>Il token è come una password.</b> Chi lo ha può comandare il tuo bot: non metterlo in chat di gruppo e non pubblicarlo da nessuna parte.
-Se ti sfugge o lo perdi, scrivi <code>/token</code> a BotFather e scegli il bot: te ne dà uno nuovo e quello vecchio smette di funzionare.</div>
-
-<h2>2. Scrivi tu per primo al bot</h2>
-<p>Un bot non può scriverti se prima non gli hai scritto tu. Nel messaggio di BotFather c'è il link al tuo bot (<code>t.me/username_del_bot</code>): aprilo, premi <b>Avvia</b> e mandagli un messaggio qualsiasi, ad esempio <i>ciao</i>.</p>
-
-<h2>3. Trova il tuo chat id</h2>
+Se ti sfugge o lo perdi, scrivi <code>/token</code> a BotFather e scegli il bot: te ne dà uno nuovo e quello vecchio smette di funzionare.<h2>2. Dai il token al bot dei volumi</h2>
 <ol>
-<li>Apri il browser e scrivi nella barra degli indirizzi questo link, mettendo il tuo token al posto di <code>TOKEN</code> (la parola <code>bot</code> davanti resta attaccata al token, senza spazi):<br>
-<code>https://api.telegram.org/botTOKEN/getUpdates</code></li>
-<li>Esce una pagina di testo. Cerca <code>"chat":{"id":</code>: il numero subito dopo è il tuo <b>chat id</b> (ad esempio <code>"chat":{"id":123456789</code>).</li>
-<li>Se la pagina mostra solo <code>{"ok":true,"result":[]}</code>, manda un altro messaggio al bot e ricarica la pagina. Telegram tiene i messaggi solo per 24 ore, quindi fallo subito dopo avergli scritto.</li>
+<li>Il tuo Claude ti apre il file <code>chiavi/telegram.json</code>: incolla il token fra le virgolette al posto di <code>INCOLLA-QUI-IL-TOKEN</code> e salva.
+Non incollarlo nella chat con Claude.</li>
+<li>Claude lancia il collegamento e ti dice quando: apri il tuo bot (il link <code>t.me/username_del_bot</code> è nel messaggio di BotFather),
+premi <b>Avvia</b> e mandagli un messaggio qualsiasi, ad esempio <i>ciao</i>. Il bot risponde <b>«Collegato»</b>: da quel momento risponde solo a te.</li>
 </ol>
 
-<h2>4. Collega il bot Telegram al bot dei volumi</h2>
-<ol>
-<li>Metti il file <code>TELEGRAM.md</code> nella cartella del bot dei volumi, accanto ad <code>AGENTS.md</code>.</li>
-<li>Apri il tuo agente (Claude Code, Codex o simili) in quella cartella e scrivigli: <i>«Leggi TELEGRAM.md e prepara gli avvisi Telegram»</i>.</li>
-<li>Quando te lo chiede, scrivi tu token e chat id nel file <code>chiavi/telegram.json</code>: non incollarli nella chat con l'agente.</li>
-</ol>
-<p>Riceverai solo gli avvisi importanti (stop scattato, errori, bot fermo), la risposta al comando <code>/stato</code> e un riassunto alle 21:05. Dal telefono non si possono dare ordini al bot.</p>
-<p style="font-size:13px;color:#666">Fonte: documentazione ufficiale di Telegram, core.telegram.org/bots/features (BotFather), core.telegram.org/bots/tutorial e core.telegram.org/bots/api (getUpdates).</p>
+<h2>3. Cosa ricevi</h2>
+<ul>
+<li>Un menu a pulsanti (<code>/arch</code>): Arch, Esecuzioni, Giorni, Ordini, ⭐ Punti, 🏆 Classifica, 📈 Attività, 💰 Valore. Il messaggio si aggiorna sul posto.</li>
+<li>Solo gli avvisi importanti: stop scattato, stop mancante, gamba aperta da sola, bot fermo o in errore, tetto di perdita, API key in scadenza, versione nuova del bot.</li>
+<li>Un riassunto alle 21:05 con volume, risultato e punti del giorno. Comandi: <code>/stato</code>, <code>/punti</code>.</li>
+</ul>
+<p>Dal telefono non si possono dare ordini al bot: legge soltanto.</p>
+ot.</p>
+<p style="font-size:13px;color:#666">Fonte: documentazione ufficiale di Telegram, core.telegram.org/bots/features (BotFather), core.telegram.org/bots/tutorial e core.telegram.org/bots/api.</p>
 </body></html>
