@@ -26,71 +26,14 @@ async function punti(a) {
   try {
     const r = await fetch(`https://app.arch.network/api/rewards/v1/rewards/${a}`, { signal: AbortSignal.timeout(15_000) });
     if (!r.ok) return null;
-    const p = await r.json();
+    const p = await r.json(), sett = p.entries?.find((e) => e.season_id === 1);   // accredito settimanale della Season 1 più recente (il primo dopo il 26/12)
     return { dati: Number(p.balance.points), pending: Number(p.live?.pending ?? 0), rank: p.rank ?? null,
+      s0: Number(p.season_zero?.points ?? 0), s1: Number(p.season?.points ?? 0), ultima: sett ? { punti: Number(sett.points), il: sett.credited_at } : null,
       scored: p.live?.scored_at ?? null, accredito: p.entries?.[0]?.credited_at ?? null };
   } catch { return null; }
 }
 
-// Classifica: top 50 e loro velocita' (punti al giorno). Arch accredita una volta al giorno (10:00 UTC), quindi basta rileggerla ogni 30 minuti.
-// shortcut: stesse richieste non documentate del sito (leaderboard e days); se Arch le cambia la sezione dice "non disponibile"
-const RW = "https://app.arch.network/api/rewards/v1/rewards";
-let cacheClassifica = { t: 0, v: null };
-const rw = async (u) => { const r = await fetch(RW + u, { signal: AbortSignal.timeout(15_000) }); if (!r.ok) throw new Error(r.status); return r.json(); };
-const somma = (d) => d.missions.reduce((t, m) => t + Number(m.points), 0);
-async function classifica(a) {
-  if (Date.now() - cacheClassifica.t < 30 * 6e4) return cacheClassifica.v;
-  try {
-    const lb = await rw("/leaderboard?limit=50&offset=0");
-    const da = new Date(Date.now() - 16 * 864e5).toISOString().slice(0, 10);
-    const lista = lb.wallets.some((w) => w.pubkey === a) ? lb.wallets : [...lb.wallets, { pubkey: a, points: null, rank: null }];
-    const gg = [];
-    for (let i = 0; i < lista.length; i += 10) gg.push(...await Promise.all(lista.slice(i, i + 10).map((w) => rw(`/${w.pubkey}/days?from=${da}`))));
-    // ultimo giorno accreditato = il piu' recente fra tutti; i giorni a zero punti mancano dalla lista, quindi si conta per data
-    const ultimo = gg.flatMap((g) => g.days.map((d) => d.date)).sort().at(-1);
-    const fra = (d, n) => (Date.parse(ultimo) - Date.parse(d.date)) / 864e5 < n;
-    const righe = lista.map((w, i) => {
-      const dd = gg[i].days, s7 = dd.filter((d) => fra(d, 7)).reduce((t, d) => t + somma(d), 0);
-      const p7 = dd.filter((d) => fra(d, 14) && !fra(d, 7)).reduce((t, d) => t + somma(d), 0);
-      // chi ha iniziato da meno di 14 giorni: media solo sui giorni da quando ha iniziato, se no un nuovo arrivato sembra lento
-      const da_primo = dd.length ? (Date.parse(ultimo) - Date.parse(dd[0].date)) / 864e5 + 1 : 14, n7 = Math.min(7, da_primo), nPrima = Math.max(0, Math.min(7, da_primo - 7));
-      return { noi: w.pubkey === a, pubkey: w.pubkey, rank: w.rank, punti: w.points === null ? null : Number(w.points), v7: s7 / n7, vPrima: nPrima ? p7 / nPrima : 0, ieri: dd.find((d) => d.date === ultimo) ? somma(dd.find((d) => d.date === ultimo)) : 0 };
-    });
-    cacheClassifica = { t: Date.now(), v: { ultimo, totale_portafogli: lb.total, totale_punti: Number(lb.total_points), righe } };
-  } catch { cacheClassifica = { t: Date.now() - 25 * 6e4, v: null }; }   // riprova fra 5 minuti
-  return cacheClassifica.v;
-}
-
-// Attivita' di tutti i portafogli di Arch per giorno di punti (08:00-08:00 UTC, accreditati verso le 10:00 UTC): ultimi 14 giorni accreditati
-// (la pagina mostra gli ultimi 7; i 7 prima servono per la crescita della rete nella sezione Valore).
-// Servono i giorni di ogni portafoglio (~650 richieste, ~20 s): si rifa' in sottofondo ogni 3 ore e la pagina usa l'ultimo pronto.
-// perps = punti perps / 2 (2 punti per 1 $ di commissioni pagate), quindi conta solo il volume che ha pagato commissioni.
-let cacheAttivita = { t: 0, v: null, corre: false };
-const misura = (d, m) => d.missions.filter((x) => x.mission_id === "points").flatMap((x) => x.measures ?? []).filter((x) => x.measure === m).reduce((t, x) => t + Number(x.points), 0);
-const propri = (d) => d.missions.filter((x) => x.mission_id === "points").reduce((t, x) => t + Number(x.points), 0);
-async function rifaiAttivita() {
-  cacheAttivita.corre = true;
-  try {
-    const w = [];
-    for (;;) { const lb = await rw(`/leaderboard?limit=100&offset=${w.length}`); w.push(...lb.wallets); if (w.length >= lb.total || !lb.wallets.length) break; }
-    const gg = [];
-    for (let i = 0; i < w.length; i += 10) gg.push(...await Promise.all(w.slice(i, i + 10).map((x) => rw(`/${x.pubkey}/days?from=2026-10-01`).then((r) => r.days))));
-    const date = [...new Set(gg.flat().map((d) => d.date))].sort().slice(-14), primo = gg.map((g) => g[0]?.date);
-    const giorni = date.map((G) => {
-      const ds = gg.flat().filter((d) => d.date === G);
-      return { date: G, attivi: ds.filter((d) => propri(d) > 0).length, perps: ds.filter((d) => misura(d, "perps") > 0).length,
-        nuovi: primo.filter((x) => x === G).length, volume: ds.reduce((t, d) => t + misura(d, "perps"), 0) / 2, punti: ds.reduce((t, d) => t + propri(d), 0),
-        tutti: ds.reduce((t, d) => t + d.missions.reduce((u, m) => u + Number(m.points), 0), 0) };   // tutti = anche i referral, per la crescita della rete
-    });
-    cacheAttivita = { t: Date.now(), v: { portafogli: w.length, giorni }, corre: false };
-  } catch { cacheAttivita = { ...cacheAttivita, t: Date.now() - 170 * 6e4, corre: false }; }   // riprova fra 10 minuti
-}
-function attivita() {
-  if (!cacheAttivita.corre && Date.now() - cacheAttivita.t > 3 * 36e5) rifaiAttivita();
-  return cacheAttivita.v;
-}
-
-// leggero = senza punti, classifica e attività (per gli avvisi di telegram.mjs, che leggono spesso)
+// leggero = senza punti (per gli avvisi di telegram.mjs, che leggono spesso)
 export async function dati(leggero = false) {
   const out = {
     ora: Date.now(), simulazione: SIM,
@@ -110,7 +53,7 @@ export async function dati(leggero = false) {
     mercati: Object.fromEntries(mercati.map((m) => [m.market, { symbol: m.symbol, lots_per_unit: m.lots_per_unit, mark_price: m.mark_price, bid: m.bid, ask: m.ask }])),
     chiave_scade_ms: k ? Number(k.valid_until_ms) : null, chiave_scaduta: k ? k.expired : null,
   });
-  if (!leggero) Object.assign(out, { punti: await punti(a), classifica: await classifica(a), attivita: attivita() });
+  if (!leggero) out.punti = await punti(a);
   return out;
 }
 

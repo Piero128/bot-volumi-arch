@@ -1,4 +1,4 @@
-// Bot Telegram solo per Arch: avvisi del bot volumi, menu a pulsanti (Arch, Esecuzioni, Giorni, Ordini, Punti, Classifica, Attività, Valore),
+// Bot Telegram solo per Arch: avvisi del bot volumi, menu a pulsanti (Arch, Esecuzioni, Giorni, Ordini, Punti, Hopium),
 // riassunto alle 21:05. Solo lettura: non manda ordini e da Telegram non si comanda niente. Risponde solo al chat id in chiavi/telegram.json.
 // Uso: node telegram.mjs            (di solito parte da solo con node avvia.mjs)
 //      node telegram.mjs collega    (una volta: aspetta un messaggio al bot e salva il chat id di chi lo manda)
@@ -90,7 +90,7 @@ function statoBot(d) {
 }
 
 // --- le schede del menu
-const VISTE = { arch: "Arch", esec: "Esecuzioni", giorni: "Giorni", ordini: "Ordini", punti: "⭐ Punti", classifica: "🏆 Classifica", attivita: "📈 Attività", valore: "💰 Valore" };
+const VISTE = { arch: "Arch", esec: "Esecuzioni", giorni: "Giorni", ordini: "Ordini", punti: "⭐ Punti", hopium: "🚀 Hopium" };
 const tastiera = (vista) => {
   const t = Object.entries(VISTE).map(([v, n]) => ({ text: (v === vista ? "• " : "") + n, callback_data: "v:" + v }));
   return { inline_keyboard: [t.slice(0, 4), t.slice(4), [{ text: "🔄 Aggiorna", callback_data: "v:" + vista }]] };
@@ -106,13 +106,19 @@ function vArch(d) {
     `${"▓".repeat(pieno)}${"░".repeat(10 - pieno)} ${o.n} esecuzioni` + (o.vol ? ` · costo ${num(-100 * o.netto / o.vol, 3)}%` : ""), ""];
   const tot = aperte.reduce((t, x) => t + u6(x.pos.unrealized_pnl), 0);
   r.push(aperte.length === g.length ? `<b>Coppia aperta</b> ${num(tot, 2, true)} $` : aperte.length ? `⚠️ <b>Gamba aperta da sola</b> ${num(tot, 2, true)} $` : "Nessuna posizione: pausa tra due giri");
-  for (const { s, pos, m } of aperte) {
-    const pal = Object.fromEntries(c.orders.filter((q) => q.order.market === Number(m)).map((q) => [tipo(q), q]));
-    const sl = pal.stop ?? pal["stop di protezione"], tp = pal["take profit"], usd = (liv) => num(pos.size * (liv - pos.entry_price) / 1e6, 2, true);
+  const riga = ({ s, pos, m }) => {
+    const ord = c.orders.filter((q) => q.order.market === Number(m)), pal = Object.fromEntries(ord.map((q) => [tipo(q), q]));
+    // trigger: in perdita = stop, in guadagno = take profit (le posizioni a mano possono averli tutti e due come trigger)
+    const trig = ord.filter((q) => q.order.kind.type === "trigger"), su = (q) => pos.size * (q.order.kind.trigger_price - pos.entry_price);
+    const sl = trig.find((q) => su(q) < 0), tpT = trig.find((q) => su(q) > 0), tp = pal["take profit"], usd = (liv) => num(pos.size * (liv - pos.entry_price) / 1e6, 2, true);
     r.push(`${pos.size > 0 ? "🟢" : "🔴"} ${sim(s)} ${pos.size > 0 ? "long" : "short"} ${num(Math.abs(pos.size) * pos.mark_price / 1e6)} $ · <b>${num(u6(pos.unrealized_pnl), 2, true)} $</b>`,
       `   entrata ${prezzo(d, m, pos.entry_price)} → ora ${prezzo(d, m, pos.mark_price)}`,
-      `   ${sl ? `stop ${usd(sl.order.kind.trigger_price)} $` : "⚠️ nessuno stop sull'exchange"}` + (tp ? ` · take profit ${usd(tp.order.limit_price)} $` : ""));
-  }
+      `   ${sl ? `stop ${usd(sl.order.kind.trigger_price)} $` : "⚠️ nessuno stop sull'exchange"}` + (tp || tpT ? ` · take profit ${usd(tp ? tp.order.limit_price : tpT.order.kind.trigger_price)} $` : ""));
+  };
+  aperte.forEach(riga);
+  // posizioni fuori dai mercati del bot (aperte a mano): stesso conto, il bot non le tocca
+  const mano = c.positions.filter((p) => p.size && !(p.symbol in cfg.gambe)).map((p) => ({ s: p.symbol, pos: p, m: Object.entries(d.mercati).find(([, x]) => x.symbol === p.symbol)?.[0] }));
+  if (mano.length) { r.push("", `✋ <b>Posizioni a mano</b> ${num(mano.reduce((t, x) => t + u6(x.pos.unrealized_pnl), 0), 2, true)} $`); mano.forEach(riga); }
   const f = d.fills.at(-1), k = d.chiave_scade_ms ? (d.chiave_scade_ms - Date.now()) / 864e5 : null;
   r.push("", (f ? `Ultimo movimento ${hm(f.time_ms)} (${Math.floor((Date.now() - f.time_ms) / 6e4)} min fa) · ` : "") + `margine libero ${num(u6(c.free_collateral))} $`,
     k === null ? "API key: scadenza non letta" : `${k < 5 ? "⚠️ " : ""}API key valida ancora ${num(k, 0)} giorni`);
@@ -135,88 +141,58 @@ function vGiorni(d) {
 function vOrdini(d) {
   const oo = [...d.conto.orders].sort((a, b) => a.order.market - b.order.market || a.id - b.id);
   return [`<b>${oo.length} ordini aperti</b>`, ...oo.map((o) => {
-    const k = o.order, t = tipo(o), mk = k.market;
+    const k = o.order, mk = k.market, pos = d.conto.positions.find((x) => x.market === mk && x.size);
+    // un trigger che chiude la posizione in guadagno è un take profit, non uno stop
+    const t = k.kind.type === "trigger" && pos && pos.size * (k.kind.trigger_price - pos.entry_price) > 0 ? "take profit" : tipo(o);
     const liv = k.kind.type === "trigger" ? `scatta a ${prezzo(d, mk, k.kind.trigger_price)}` + (k.limit_price ? `, limite ${prezzo(d, mk, k.limit_price)}` : ", a mercato") : `a ${prezzo(d, mk, k.limit_price)}`;
     return `${t.includes("stop") ? "🛑" : t === "take profit" ? "💰" : "•"} <b>${sim(d.mercati[mk].symbol)}</b> ${t}: ${k.side === "buy" ? "compra" : "vende"} ${liv}\n   ${num(o.remaining * (k.limit_price || k.kind.trigger_price) / 1e6)} $ · scade ${gm(k.expires_at_ms)} ${hm(k.expires_at_ms)}`;
   })].join("\n");
 }
 
 const oraIso = (t) => t ? `${gm(Date.parse(t))} ${hm(Date.parse(t))}` : "-";
+// Season 1 (dal 19/12/2026): pool di 250.000 punti a settimana diviso in proporzione alle commissioni, chiude il sabato alle 00:00 UTC.
+// p.dati = punti di Season 0 dopo la conversione, p.pending = quota provvisoria del pool (scende se gli altri pagano più commissioni).
+const POOL = 250000;
+// Valore (Hopium, ipotesi del 19/12): i 500.000 punti di Season 0 sono il 15% di tutti i punti; valore = punti nostri / totali × quota dei token × valutazione.
+// shortcut: "usciti finora" conta 250.000 per ogni settimana iniziata e dà per buono che i pool chiusi entrino in balance.points; da verificare al primo lock (26/12).
+const S0 = 500000, TOT_PUNTI = S0 / 0.15, S1 = Date.UTC(2026, 11, 19);
+const quando = (ms) => new Date(ms).toLocaleString("it-IT", { ...ROMA, weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 function vPunti(d) {
   const p = d.punti;
   if (!p) return "⭐ <b>Punti</b>\nNon disponibili: Arch non li ha dati (riprova con Aggiorna)";
-  const tot = p.dati + p.pending, { vol, spesa } = totali(d), r = [
-    "⭐ <b>Punti Arch</b>", "", `Punti totali: <b>${num(tot)}</b>` + (p.rank ? ` · <b>${p.rank}º</b> in classifica` : ""),
-    `Accreditati <b>${num(p.dati)}</b> (ultimo accredito ${oraIso(p.accredito)})`, `In pending <b>${num(p.pending)}</b> (aggiornati ${oraIso(p.scored)})`, "",
-    `Volume totale <b>${num(vol)} $</b> · oggi (dalle ${da()}) ${num(oggi(d).vol)} $`];
-  if (vol && tot) r.push("", `<b>${num(1000 * spesa / tot, 2)} $</b> ogni 1.000 punti · <b>${num(tot / vol, 2)}</b> punti per 1 $`, `${num(spesa, 2)} $ spesi su ${num(vol)} $ di volume (da inizio)`);
+  const g0 = Math.floor(Date.now() / 864e5), sab = (g0 - ((g0 - 2) % 7 + 7) % 7) * 864e5;   // giorno 0 = giovedì, quindi sabato = resto 2
+  const s = d.stats.days.filter((x) => x.start_ms >= sab).map(giorno).reduce((t, g) => ({ vol: t.vol + g.vol, spesa: t.spesa - g.netto }), { vol: 0, spesa: 0 });
+  const usciti = S0 + POOL * (Math.floor((Date.now() - S1) / (7 * 864e5)) + 1);
+  const r = ["⭐ <b>Punti Arch</b>", "",
+    `Totali accumulati: <b>${num(p.dati)}</b>` + (p.rank ? ` · <b>${p.rank}º</b>` : ""),
+    `Season 0 convertiti ${num(p.s0)} · Season 1 ${num(p.s1)}`,
+    `Ultima settimana ricevuta: <b>${p.ultima ? num(p.ultima.punti) : 0}</b>` + (p.ultima ? ` (${quando(Date.parse(p.ultima.il))})` : " (nessuna settimana chiusa finora)"), "",
+    `Pending, pool di questa settimana: <b>${num(p.pending)}</b> (${num(100 * p.pending / POOL, 1)}% di ${num(POOL)}, provvisorio)`,
+    `Chiude ${quando(sab + 7 * 864e5)}`,
+    `Nostra quota dei punti usciti finora: <b>${num(100 * (p.dati + p.pending) / usciti, 1)}%</b> (su ${num(usciti)})`, "",
+    `Volume della settimana <b>${num(s.vol)} $</b> · spesi ${num(s.spesa, 2)} $`];
+  if (p.pending) r.push(`<b>${num(1000 * s.spesa / p.pending, 2)} $</b> ogni 1.000 punti della settimana`);
   return r.join("\n");
 }
-
-// Valore e classifica: fine farm e lancio sono ipotesi (nessuna fonte ufficiale su token, data e quota). Uguale alla dashboard.
-const VAL = 200e6, FINE_FARM = "2027-01-31", LANCIO = "2027-05-15", QUOTE = [0.05, 0.125, 0.25], SETT3 = Date.UTC(2026, 11, 8);
-// Crescita della rete come Extended: commissioni (DefiLlama) e utenti attivi (Dune), copiate a mano il 16/12/2026. Vedi dashboard.html.
-const CURVA_EXT = [1.37, 1.55, 1.0, 1.13, 1.8, 2.72, 4.73, 5.92, 7.33, 5.92, 5.86, 7.48, 8.51, 7.37, 7.4, 7.39, 7.85, 8.41, 7.77, 9.56, 13.8, 13.97, 12.51, 14.8, 21.24, 7.12, 5.63, 6.54, 7.82, 6.85, 5.55, 7.43, 5.88, 5.18, 5.11, 5.24, 4.67, 4.86, 4.64, 5.0];
-const CURVA_UT = [1.0, 1.0, 1.0, 1.016, 1.279, 1.687, 1.898, 1.927, 1.863, 1.709, 1.464, 1.492, 1.611, 1.558, 1.441, 1.534, 1.5, 1.389, 1.385, 1.437, 1.413, 1.403, 1.401, 1.347, 1.285, 1.292, 1.196];
-const sett = (t, curva) => Math.min(curva.length - 1, Math.max(0, Math.floor((t - SETT3) / (7 * 864e5)) + 2));
-function proietta(tot, ultimo, rete, curva) {
-  const b = sett(ultimo, curva); let t = tot, r = rete;
-  for (let g = ultimo + 864e5; g <= Date.parse(LANCIO); g += 864e5) { r = rete * curva[sett(g, curva)] / curva[b]; t += r; }
-  return [t, r];
+function vHopium(d) {
+  const p = d.punti;
+  if (!p) return "🚀 <b>Hopium</b>\nNon disponibile: Arch non ha dato i punti (riprova con Aggiorna)";
+  const QUOTE = [0.05, 0.125, 0.25], tab = (punti) => "<pre>" + esc(["FDV          5%     12,5%       25%",
+    ...[100, 200, 300].map((v) => `${v} M ${QUOTE.map((x) => num((punti / TOT_PUNTI) * x * v * 1e6).padStart(10)).join("")}`)].join("\n")) + "</pre>";
+  return ["🚀 <b>Hopium</b> · valore potenziale in $", "",
+    `Punti accumulati: <b>${num(p.dati)}</b> (${num(100 * p.dati / TOT_PUNTI, 2)}% di tutti i punti)`, tab(p.dati),
+    `Con il pending di adesso: <b>${num(p.dati + p.pending)}</b> (${num(100 * (p.dati + p.pending) / TOT_PUNTI, 2)}%)`, tab(p.dati + p.pending),
+    `% = quota della supply ai punti · ipotesi: Season 0 = 15% dei punti, ${num(TOT_PUNTI)} in tutto`].join("\n");
 }
 
-function vClassifica(d) {
-  const c = d.classifica, p = d.punti;
-  if (!c || !p) return "🏆 <b>Classifica</b>\nNon disponibile: Arch non l'ha data (riprova fra qualche minuto)";
-  const resta = Math.max(1, (Date.parse(FINE_FARM) - Date.parse(c.ultimo)) / 864e5), noi = c.righe.find((r) => r.noi), altri = c.righe.filter((r) => !r.noi && r.rank);
-  const nostri = noi.punti ?? p.dati, soglia = altri.map((r) => r.punti + r.v7 * resta).sort((a, b) => b - a)[9], serve = Math.max(0, (soglia - nostri) / resta);
-  const { vol, spesa } = totali(d), ppd = vol ? (p.dati + p.pending) / vol : 0, costo = vol ? spesa / vol : 0;
-  const cresc = (r) => r.vPrima ? `${num(100 * (r.v7 - r.vPrima) / r.vPrima, 0, true)}%` : "nuovo";
-  const righe = [...c.righe].sort((a, b) => (b.punti ?? nostri) - (a.punti ?? nostri)).filter((r, i) => i < 12 || r.noi)
-    .map((r) => `${String(r.rank ?? p.rank ?? "-").padStart(3)} ${(r.noi ? "NOI" : r.pubkey.slice(0, 6)).padEnd(6)} ${num(r.punti ?? nostri).padStart(9)} ${num(r.v7).padStart(7)} ${cresc(r).padStart(6)}`);
-  return ["🏆 <b>Classifica</b>", "", `Noi: <b>${p.rank ? p.rank + "º" : "-"}</b> · <b>${num(noi.v7)}</b> punti al giorno (7 gg, ${cresc(noi)} sui 7 prima)`,
-    `Per la top 10 al ${gmUtc(FINE_FARM)}: ${noi.v7 >= serve ? "🟢" : "🔴"} <b>${num(serve)}</b> punti al giorno` + (ppd ? `, circa ${num(serve / ppd)} $ di volume (${num(serve / ppd * costo)} $ al giorno)` : ""),
-    `10º oggi ${num(altri[9].punti)} (ci mancano ${num(Math.max(0, altri[9].punti - nostri))}) · 50º ${num(altri.at(-1).punti)}`,
-    `<pre>  #  port.      punti /giorno crescita\n${esc(righe.join("\n"))}</pre>`,
-    `punti accreditati fino al ${gmUtc(c.ultimo)} · ${num(c.totale_portafogli)} portafogli · stima: ognuno tiene la velocità degli ultimi 7 giorni`].join("\n");
-}
-
-function vAttivita(d) {
-  const a = d.attivita;
-  if (!a?.giorni?.length) return "📈 <b>Attività su Arch</b>\nIn caricamento (circa 20 secondi): riprova con Aggiorna";
-  const g = a.giorni.slice(-7), u = g.at(-1);
-  const r = [`📈 <b>Attività su Arch</b> · ${gmUtc(u.date)} contro la media 7 gg`, ""];
-  for (const [t, k, suff] of [["Portafogli che fanno perps", "perps", ""], ["Volume perps", "volume", " $"], ["Portafogli con punti", "attivi", ""], ["Portafogli nuovi", "nuovi", ""], ["Punti dati da Arch", "punti", ""]]) {
-    const m = g.reduce((s, x) => s + x[k], 0) / g.length;
-    r.push(`${t}: <b>${num(u[k])}${suff}</b> · media ${num(m)}${suff}` + (m ? ` (${num(100 * (u[k] - m) / m, 0, true)}%)` : ""));
-  }
-  r.push("", `giorno dei punti 09:00-09:00 italiane · ${num(a.portafogli)} portafogli, riletti ogni 3 ore · volume perps = punti perps ÷ 2`);
-  return r.join("\n");
-}
-
-function vValore(d) {
-  const p = d.punti, c = d.classifica, a = d.attivita;
-  if (!p || !c) return "💰 <b>Valore dei punti</b>\nNon disponibile: servono punti e classifica di Arch (riprova fra qualche minuto)";
-  const oggiT = inizioOggi(), U = Date.parse(c.ultimo), noi = p.dati + p.pending, v7 = c.righe.find((r) => r.noi).v7;
-  const noiAl = (fine) => noi + v7 * (Math.max(0, (Date.parse(fine) - oggiT) / 864e5) + 1);
-  const g7 = a?.giorni?.slice(-7) ?? [], rete = g7.length ? g7.reduce((s, x) => s + x.tutti, 0) / g7.length : null;
-  const ut = rete && proietta(c.totale_punti, U, rete, CURVA_UT), fee = rete && proietta(c.totale_punti, U, rete, CURVA_EXT);
-  const r = ["💰 <b>Valore dei punti a 200 M $</b> (ipotesi, nessuna fonte ufficiale)", ""];
-  for (const [t, q] of [["Se lanciasse oggi", noi / (c.totale_punti + p.pending)], [`Lancio ${gmUtc(LANCIO)}, rete come utenti di Extended`, ut && noiAl(FINE_FARM) / ut[0]], [`Lancio ${gmUtc(LANCIO)}, rete come fees di Extended`, fee && noiAl(FINE_FARM) / fee[0]]]) {
-    r.push(t, q ? `<b>${num(VAL * 0.05 * q)} $</b> con il 5% ai punti · ${QUOTE.slice(1).map((x) => `${num(100 * x, x === 0.125 ? 1 : 0)}%: ${num(VAL * x * q)} $`).join(" · ")}\nnostra quota ${num(100 * q, 3)}% dei punti` : "aspetto i dati di attività (circa 20 secondi): riprova con Aggiorna", "");
-  }
-  r.push(`valore = 200 M $ (ultimo round) × quota dei token ai punti × nostra quota · farm fino al ${gmUtc(FINE_FARM)} al nostro ritmo di ${num(v7)} punti al giorno`);
-  return r.join("\n");
-}
-
-const SCHEDE = { arch: vArch, esec: vEsec, giorni: vGiorni, ordini: vOrdini, punti: vPunti, classifica: vClassifica, attivita: vAttivita, valore: vValore };
+const SCHEDE = { arch: vArch, esec: vEsec, giorni: vGiorni, ordini: vOrdini, punti: vPunti, hopium: vHopium };
 async function scheda(vista) {
   if (SIM) return "Il bot è in SIMULAZIONE: le schede mostrano il conto vero solo con \"simulazione\": false. Gli avvisi del registro arrivano lo stesso.";
   try { return SCHEDE[vista](await dati()).slice(0, 4000); }
   catch (e) { return `Arch non risponde (${esc(e.message)}): riprova con Aggiorna`; }
 }
 if (PROVA) {
-  if (!SIM) { await dati(); console.log("carico classifica e attività (circa 45 secondi)..."); await sleep(45_000); }
+  if (!SIM) { await dati(); }
   const testo = (h) => h.replace(/<[^>]+>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
   for (const v of Object.keys(SCHEDE)) console.log(`\n===== ${VISTE[v]} =====\n` + testo(await scheda(v)));
   if (!SIM) console.log("\n===== riassunto delle 21:05 =====\n" + testo(await sera()));
@@ -247,6 +223,7 @@ function righeNuove() {
 async function avvisiRegistro() {
   for (const riga of righeNuove()) {
     const f = FRASI.find(([k]) => riga.includes(k));
+    if (f?.[0] === "TETTO DI PERDITA") { if ((st.av ??= {}).tetto === riga.slice(0, 10)) continue; st.av.tetto = riga.slice(0, 10); }   // il bot lo riscrive ogni 10 minuti: un avviso al giorno
     if (f) await invia(`<b>${f[1]}</b>\n<code>${esc(riga.slice(0, 500))}</code>`);
   }
 }
@@ -280,7 +257,7 @@ function versione() {
 }
 
 // --- ciclo: comandi e pulsanti appena arrivano, avvisi ogni 30 secondi, riassunto alle 21:05
-const AIUTO = "Bot Arch (solo lettura): /arch menu con le schede · /stato · /punti";
+const AIUTO = "Bot Arch (solo lettura): /arch menu con le schede · /stato · /punti · /hopium";
 console.log(`telegram avviato${SIM ? " (bot in simulazione)" : ""}: avvisi e menu nella chat collegata`);
 righeNuove(); salva();                                             // le righe vecchie del registro non si rimandano
 await invia(`✅ <b>Bot Telegram di Arch avviato</b> (versione del ${versione()})\n${AIUTO}`).catch((e) => console.log(e.message));
@@ -303,6 +280,7 @@ for (;;) {
         if (cmd === "/arch" || cmd === "/start") await menu("arch");
         else if (cmd === "/stato") await invia(await scheda("arch"));
         else if (cmd === "/punti") await menu("punti");
+        else if (cmd === "/hopium") await menu("hopium");
         else await invia(AIUTO);
       }
     }

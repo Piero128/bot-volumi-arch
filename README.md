@@ -3,7 +3,7 @@
 Fa volume su Arch Prime con una coppia di posizioni opposte dello stesso valore: **long ETH + short BTC, 500 $ per lato**.
 Un giro apre le due gambe con ordini limit al prezzo del market maker, le tiene aperte 20-45 minuti e le chiude:
 **2.000 $ di volume a giro**, circa **50.000 $ al giorno**. Con dashboard sul tuo computer e bot Telegram personale solo per Arch
-(avvisi, menu con conto, punti, classifica, valore). Come funziona, quanto costa e quali rischi ha: **`Funzionamento del bot.pdf`**.
+(avvisi, menu con conto, punti della Season 1, Hopium). Come funziona, quanto costa e quali rischi ha: **`Funzionamento del bot.pdf`**.
 
 ## Come si installa: lo fa il tuo Claude
 Apri Claude Code (o un agente simile) sul computer che resterà acceso e scrivigli:
@@ -21,7 +21,7 @@ API key e token **non incollarli mai nella chat**: lui li legge dai file.
 
 ## Dopo
 - Il bot gira in una finestra del terminale: lasciala aperta e il computer acceso, senza sospensione.
-- Dashboard: **http://localhost:8091**. Su Telegram: `/arch` per il menu, `/stato`, `/punti`.
+- Dashboard: **http://localhost:8091**. Su Telegram: `/arch` per il menu, `/stato`, `/punti`, `/hopium`.
 - **Per fermarlo**: Ctrl+C **una volta** nella finestra del bot e aspetta "bot fermo".
 - **Aggiornamenti**: quando esce una versione nuova arriva l'avviso "C'è una versione nuova del bot". Di' al tuo Claude «aggiorna il bot».
 - **Ogni 30 giorni** la API key scade (arriva l'avviso prima): di' al tuo Claude «rinnova la API key».

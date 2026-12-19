@@ -21,10 +21,8 @@
   .griglia { display: grid; gap: 12px; }
   .kpi { grid-template-columns: repeat(4, 1fr); }
   .due { grid-template-columns: 1fr 1fr; }
-  #classifica.kpi, #attivita.kpi { grid-template-columns: repeat(5, 1fr); }
-  #valore.kpi { grid-template-columns: repeat(5, 1fr); }
-  @media (max-width: 860px) { .kpi, .due, #punti.kpi, #classifica.kpi, #attivita.kpi, #valore.kpi { grid-template-columns: 1fr 1fr; } }
-  @media (max-width: 560px) { .kpi, .due, #punti.kpi, #classifica.kpi, #attivita.kpi, #valore.kpi { grid-template-columns: 1fr; } }
+  @media (max-width: 860px) { .kpi, .due { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 560px) { .kpi, .due { grid-template-columns: 1fr; } }
   .carta { background: var(--carta); border: 1px solid var(--bordo); border-radius: 12px; padding: 14px 16px; margin-bottom: 12px; min-width: 0; }
   .griglia > .carta { margin-bottom: 0; }
   .grande { font-size: 26px; font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -65,14 +63,7 @@
 
   <section class="carta"><h2>⭐ Punti Arch</h2><div class="griglia kpi" id="punti"></div><div class="sotto" id="puntiNota"></div></section>
 
-  <section class="carta"><h2>🏆 Classifica: noi contro i top 50</h2><div class="griglia kpi" id="classifica"></div>
-    <div class="sotto" id="classificaNota"></div>
-    <details style="margin-top:10px"><summary class="tenue" style="cursor:pointer">Tabella dei top 50</summary><div class="scorri" id="top50"></div></details></section>
-
-  <section class="carta"><h2>💰 Valore dei punti a 200 M $ di valutazione (stima)</h2><div class="griglia kpi" id="valore"></div><div class="sotto" id="valoreNota"></div>
-    <div class="scorri" id="valoreScenari" style="margin-top:10px"></div></section>
-
-  <section class="carta"><h2>📈 Attività su Arch: tutti i portafogli</h2><div class="griglia kpi" id="attivita"></div><div class="sotto" id="attivitaNota"></div></section>
+  <section class="carta"><h2>🚀 Hopium · valore potenziale in $</h2><div class="griglia due" id="hopium"></div><div class="sotto" id="hopiumNota"></div></section>
 
   <section class="carta">
     <h2 id="titoloCoppia">Coppia</h2>
@@ -168,117 +159,42 @@ function ordini() {
   const oo = [...D.conto.orders].sort((a, b) => a.order.market - b.order.market || a.id - b.id);
   if (!oo.length) return '<div class="vuoto">Nessun ordine aperto</div>';
   return `<table><tr><th>mercato</th><th>tipo</th><th>lato</th><th class="n">prezzo</th><th class="n">valore $</th><th class="n">scade</th></tr>` +
-    oo.map((o) => { const k = o.order, t = tipo(o);
+    oo.map((o) => { const k = o.order, pos = D.conto.positions.find((x) => x.market === k.market && x.size);
+      const t = k.kind.type === "trigger" && pos && pos.size * (k.kind.trigger_price - pos.entry_price) > 0 ? "take profit" : tipo(o);
       const pz = k.kind.type === "trigger" ? `scatta a ${prezzo(k.market, k.kind.trigger_price)}` : prezzo(k.market, k.limit_price);
       return `<tr><td><b>${D.mercati[k.market].symbol.replace("-PERP", "")}</b></td><td class="${t.startsWith("stop") ? "giu" : t === "take profit" ? "su" : ""}">${t}</td>
-        <td>${k.side === "buy" ? "compra" : "vende"}</td><td class="n">${pz}</td><td class="n">${num((o.remaining * k.limit_price) / 1e6)}</td>
+        <td>${k.side === "buy" ? "compra" : "vende"}</td><td class="n">${pz}</td><td class="n">${num((o.remaining * (k.limit_price || k.kind.trigger_price)) / 1e6)}</td>
         <td class="n tenue">${new Date(k.expires_at_ms).toLocaleString("it-IT", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</td></tr>`; }).join("") + "</table>";
 }
 
+// Season 1 (dal 19/12/2026): pool di 250.000 punti a settimana diviso in proporzione alle commissioni, chiude il sabato alle 00:00 UTC.
+// p.dati = tutti i punti ricevuti (Season 0 convertiti + settimane chiuse), p.pending = quota provvisoria del pool di questa settimana.
+const POOL = 250000, S0 = 500000, S1 = Date.UTC(2026, 11, 19);
+const quando = (t) => (t ? new Date(t).toLocaleString("it-IT", { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "-");
 function puntiCarte() {
   const p = D.punti;
   if (!p) { $("puntiNota").textContent = ""; return '<div class="vuoto gial">Punti non disponibili: Arch non li ha dati (riprovo fra 15 secondi)</div>'; }
-  const quando = (t) => (t ? new Date(t).toLocaleString("it-IT", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "-");
-  const g = D.stats.days.map(giorno), vol = g.reduce((t, x) => t + x.vol, 0), spesa = -g.reduce((t, x) => t + x.netto, 0), tot = p.dati + p.pending;
-  $("puntiNota").textContent = "punti dal sito di Arch (pagina Rewards) · spesa = pnl chiuso + commissioni - funding, su tutti i giorni";
+  const g0 = Math.floor(Date.now() / 864e5), sab = (g0 - ((g0 - 2) % 7 + 7) % 7) * 864e5;   // giorno 0 = giovedì, quindi sabato = resto 2
+  const g = D.stats.days.filter((x) => x.start_ms >= sab).map(giorno), vol = g.reduce((t, x) => t + x.vol, 0), spesa = -g.reduce((t, x) => t + x.netto, 0);
+  // shortcut: "usciti finora" conta 250.000 per ogni settimana iniziata; da ricontrollare dopo la prima chiusura (26/12)
+  const usciti = S0 + POOL * (Math.floor((Date.now() - S1) / 6048e5) + 1);
+  $("puntiNota").textContent = "punti dal sito di Arch (pagina Rewards) · settimana e spesa dal sabato alle 01:00 · spesa = pnl chiuso + commissioni - funding";
   return `
-  <div><h2>Punti accreditati</h2><div class="grande su">${num(p.dati)} ${p.rank ? `<span class="gial">· ${p.rank}º</span>` : ""}</div><div class="sotto">totali col pending: <b>${num(tot)}</b> · ultimo accredito ${quando(p.accredito)}${p.rank ? "" : " · classifica non letta"}</div></div>
-  <div><h2>In pending</h2><div class="grande gial">${num(p.pending)}</div><div class="sotto">aggiornati ${quando(p.scored)}</div></div>
-  <div><h2>Volume totale (da inizio)</h2><div class="grande">${num(vol)} $</div><div class="sotto">oggi dalle ${daOra()}: ${num(oggi().vol)} $</div></div>
-  <div><h2>Costo ogni 1.000 punti</h2><div class="grande">${vol && tot ? num((1000 * spesa) / tot, 2) + " $" : "-"}</div>
-    <div class="sotto">${vol && tot ? `${num(tot / vol, 2)} punti per 1 $ · ${num(spesa, 2)} $ spesi su ${num(vol)} $` : "nessun volume"}</div></div>`;
+  <div><h2>Totali accumulati</h2><div class="grande su">${num(p.dati)} ${p.rank ? `<span class="gial">· ${p.rank}º</span>` : ""}</div><div class="sotto">Season 0 convertiti ${num(p.s0)} · Season 1 ${num(p.s1)}<br>ultima settimana ricevuta: <b>${p.ultima ? num(p.ultima.punti) : 0}</b>${p.ultima ? ` (${quando(p.ultima.il)})` : " (nessuna settimana chiusa finora)"}</div></div>
+  <div><h2>Pending, pool di questa settimana</h2><div class="grande gial">${num(p.pending)}</div><div class="sotto">${num((100 * p.pending) / POOL, 1)}% di ${num(POOL)}, provvisorio · chiude ${quando(sab + 6048e5)}</div></div>
+  <div><h2>Quota dei punti usciti finora</h2><div class="grande">${num((100 * (p.dati + p.pending)) / usciti, 1)}%</div><div class="sotto">su ${num(usciti)} (Season 0 + settimane iniziate)</div></div>
+  <div><h2>Volume della settimana</h2><div class="grande">${num(vol)} $</div><div class="sotto">spesi ${num(spesa, 2)} $${p.pending ? ` · <b>${num((1000 * spesa) / p.pending, 2)} $</b> ogni 1.000 punti` : ""}</div></div>`;
 }
 
-// Velocita' = punti accreditati al giorno, media degli ultimi 7 giorni accreditati; "prima" = i 7 giorni precedenti.
-// Stima al 31/12: punti di oggi + velocita' x giorni che mancano, per ognuno; soglia top 10 = 10ª stima fra gli altri (noi esclusi).
-const FINE = "2026-12-31";
-// Valore dei punti: valutazione x quota ai punti x nostra quota dei punti. Ipotesi (16/12): ultimo round 200 M $,
-// farm fino al 31/01 (o fino al lancio), lancio il 15/05; quote dei lanci simili (PDF: Babylon 5%, Avantis 12,5%, Lighter/Paradex 25%).
-const VAL = 200e6, FINE_FARM = "2027-01-31", LANCIO = "2027-05-15", QUOTE = [0.05, 0.125, 0.25];
-// Crescita della rete come Extended (16/12): commissioni medie al giorno di Extended per settimana dal primo giorno su DefiLlama
-// (16/08/2025, api.llama.fi/summary/fees/extended), divise per la sua settimana 3. La settimana 3 di Arch e' 08-14/12/2026 (perps dal 25/11).
-// shortcut: curva copiata a mano il 16/12/2026; Extended esisteva gia' prima di quella data (trasloco su Starknet), quindi e' un'approssimazione.
-const CURVA_EXT = [1.37, 1.55, 1.0, 1.13, 1.8, 2.72, 4.73, 5.92, 7.33, 5.92, 5.86, 7.48, 8.51, 7.37, 7.4, 7.39, 7.85, 8.41, 7.77, 9.56, 13.8, 13.97, 12.51, 14.8, 21.24,
-  7.12, 5.63, 6.54, 7.82, 6.85, 5.55, 7.43, 5.88, 5.18, 5.11, 5.24, 4.67, 4.86, 4.64, 5.0];
-// Utenti di Extended (16/12): utenti attivi a settimana solo perps, dashboard ufficiale su Dune (dune.com/queries/6905565),
-// dal 15/12/2025 (primo dato), divisi per la prima settimana; la prima settimana e' messa alla settimana 3 di Arch (le prime due posizioni sono riempitivo).
-// Punti della rete proporzionali agli utenti (stesso volume per utente). shortcut: copiata a mano il 16/12/2026 (25 settimane), da rileggere se serve piu' avanti.
-const CURVA_UT = [1.0, 1.0, 1.0, 1.016, 1.279, 1.687, 1.898, 1.927, 1.863, 1.709, 1.464, 1.492, 1.611, 1.558, 1.441, 1.534, 1.5, 1.389, 1.385, 1.437, 1.413, 1.403, 1.401, 1.347, 1.285, 1.292, 1.196];
-const SETT3 = Date.parse("2026-12-08");
-const settimana = (ms, curva) => Math.min(curva.length - 1, Math.max(0, Math.floor((ms - SETT3) / 6048e5) + 2));
-// Punti totali al lancio: totale di oggi + punti di ogni giorno che manca. Ritmo = media degli ultimi 7 giorni accreditati, scalato con la curva.
-function proietta(c, rete, curva) {
-  const b = settimana(Date.parse(c.ultimo), curva); let t = c.totale_punti, rMaggio = rete;
-  for (let d = Date.parse(c.ultimo) + 864e5; d <= Date.parse(LANCIO); d += 864e5) { rMaggio = (rete * curva[settimana(d, curva)]) / curva[b]; t += rMaggio; }
-  return { t, rMaggio };
-}
-function valoreCarte() {
-  const p = D.punti, c = D.classifica, a = D.attivita;
-  if (!p || !c) { $("valoreNota").textContent = ""; $("valoreScenari").innerHTML = ""; return '<div class="vuoto gial">Valore non disponibile: servono punti e classifica di Arch (riprovo fra qualche minuto)</div>'; }
-  const noi = p.dati + p.pending, quotaOggi = noi / (c.totale_punti + p.pending);
-  const v7 = c.righe.find((r) => r.noi).v7, gg = (da, a_) => Math.max(0, Math.round((Date.parse(a_) - Date.parse(da)) / 864e5));
-  const oggi = new Date().toISOString().slice(0, 10), dd = (d) => new Date(d).toLocaleDateString("it-IT", { day: "2-digit", month: "2-digit", timeZone: "UTC" });
-  const g7 = a?.giorni.slice(-7) ?? [], g7p = a?.giorni.slice(-14, -7) ?? [], somma = (g, k) => g.reduce((t, x) => t + x[k], 0);
-  const rete = g7.length ? somma(g7, "tutti") / g7.length : null;
-  const noiAl = (fine) => noi + v7 * (gg(oggi, fine) + 1), riga = (q) => QUOTE.slice(1).map((x) => `${num(x * 100, x === 0.125 ? 1 : 0)}%: <b>${num(VAL * x * q)} $</b>`).join(" · ");
-  const ut = rete ? proietta(c, rete, CURVA_UT) : null, fee = rete ? proietta(c, rete, CURVA_EXT) : null;
-  $("valoreNota").textContent = `valore = 200 M $ × quota dei token data ai punti × nostra quota dei punti · lancio ipotizzato il ${dd(LANCIO)} · noi al nostro ritmo degli ultimi 7 giorni (${num(v7)} punti al giorno) · ` +
-    `rete al suo ritmo degli ultimi 7 giorni${rete ? ` (${num(rete)} punti al giorno, referral compresi)` : ""}, poi cresce come gli utenti attivi di Extended dal 15/12/2025 (dashboard ufficiale su Dune) o come le sue fees dalla sua settimana 3 (DefiLlama) · nessuna fonte ufficiale su token, data e quota: sono ipotesi`;
-  if (rete && g7p.length === 7) {
-    const tr = somma(g7, "perps") / 7;
-    const righe = [["utenti di Extended", ut, FINE_FARM], ["utenti di Extended", ut, LANCIO], ["andamento delle fees di Extended", fee, FINE_FARM], ["andamento delle fees di Extended", fee, LANCIO]];
-    $("valoreScenari").innerHTML = `<table><tr><th>crescita della rete</th><th>farm fino al</th><th class="n">punti al giorno a maggio</th><th class="n">punti totali al ${dd(LANCIO)}</th><th class="n">nostri punti</th><th class="n">nostra quota</th><th class="n">quota 5%</th><th class="n">quota 12,5%</th><th class="n">trader perps al giorno a maggio</th></tr>` +
-      righe.map(([n, s, fine], i) => { const nostri = noiAl(fine), q = nostri / s.t;
-        return `<tr${i === 0 ? ' class="gial"' : ""}><td>${n}</td><td>${dd(fine)}</td><td class="n">${num(s.rMaggio)}</td><td class="n">${num(s.t)}</td><td class="n">${num(nostri)}</td><td class="n">${num(q * 100, 3)}%</td><td class="n"><b>${num(VAL * 0.05 * q)} $</b></td><td class="n">${num(VAL * 0.125 * q)} $</td><td class="n">${num((tr * s.rMaggio) / rete)}</td></tr>`; }).join("") + "</table>";
-  } else $("valoreScenari").innerHTML = "";
-  const mis = g7p.length === 7 ? somma(g7, "tutti") / somma(g7p, "tutti") - 1 : null;
-  return `
-  <div><h2>Se lanciasse oggi</h2><div class="grande">${num(VAL * 0.05 * quotaOggi)} $</div><div class="sotto">con quota 5% · con ${riga(quotaOggi)}<br>nostra quota ${num(quotaOggi * 100, 3)}% (${num(noi)} su ${num(c.totale_punti + p.pending)} punti)</div></div>
-  ${[["utenti di Extended", ut], ["fees di Extended", fee]].map(([n, x]) => { const q = x ? noiAl(FINE_FARM) / x.t : null;
-    return `<div><h2>Al lancio del ${dd(LANCIO)} · ${n}</h2><div class="grande">${q ? num(VAL * 0.05 * q) + " $" : "-"}</div>
-    <div class="sotto">${q ? `con quota 5%, farm fino al ${dd(FINE_FARM)} · con ${riga(q)}<br>nostra quota ${num(q * 100, 3)}% di ${num(x.t)} punti` : "aspetto i dati di attività (circa 20 secondi)"}</div></div>`; }).join("")}
-  <div><h2>Nostri punti al ${dd(FINE_FARM)}</h2><div class="grande">${num(noiAl(FINE_FARM))}</div><div class="sotto">oggi ${num(noi)} + ${num(v7)} al giorno per ${gg(oggi, FINE_FARM) + 1} giorni</div></div>
-  <div><h2>Crescita della rete</h2><div class="grande ${mis > 0 ? "giu" : "su"}">${mis === null ? "-" : num(mis * 100, 0, true) + "%"}</div><div class="sotto">punti al giorno, ultimi 7 giorni contro i 7 prima${g7p.length === 7 ? ` · trader perps al giorno ${num(somma(g7, "perps") / 7)} (prima ${num(somma(g7p, "perps") / 7)})` : ""}</div></div>`;
-}
-// Attività: ultimo giorno di punti accreditato contro la media dei 7 giorni accreditati (lui compreso).
-function attivitaCarte() {
-  const a = D.attivita;
-  if (!a?.giorni.length) { $("attivitaNota").textContent = ""; return '<div class="vuoto">Attività in caricamento (servono circa 20 secondi per leggere tutti i portafogli)</div>'; }
-  const g = a.giorni.slice(-7), u = g.at(-1), dd = (d) => new Date(d).toLocaleDateString("it-IT", { day: "2-digit", month: "2-digit", timeZone: "UTC" });
-  const media = (k) => g.reduce((t, x) => t + x[k], 0) / g.length;
-  $("attivitaNota").textContent = `giorno dei punti di Arch: dalle 09:00 alle 09:00 italiane, accreditato verso le 11:00 del giorno dopo · media sui giorni dal ${dd(g[0].date)} al ${dd(u.date)} · ` +
-    `${num(a.portafogli)} portafogli letti, si rilegge ogni 3 ore · volume perps = punti perps ÷ 2, quindi solo il volume che ha pagato commissioni (i fill a commissione zero non si vedono)`;
-  const carta = (t, k, d = 0, suff = "") => { const m = media(k);
-    return `<div><h2>${t}</h2><div class="grande">${num(u[k], d)}${suff}</div><div class="sotto">il ${dd(u.date)} · media 7 gg <b>${num(m, d)}${suff}</b> (<span class="${col(u[k] - m)}">${m ? num((100 * (u[k] - m)) / m, 0, true) : 0}%</span>)</div></div>`; };
-  return carta("Portafogli che fanno perps", "perps") + carta("Volume perps", "volume", 0, " $") + carta("Portafogli con punti", "attivi") +
-    carta("Portafogli nuovi", "nuovi") + carta("Punti dati da Arch", "punti");
-}
-function classificaCarte() {
-  const c = D.classifica, p = D.punti;
-  if (!c || !p) { $("classificaNota").textContent = ""; $("top50").innerHTML = ""; return '<div class="vuoto gial">Classifica non disponibile: Arch non l\'ha data (riprovo fra qualche minuto)</div>'; }
-  const resta = Math.max(1, (Date.parse(FINE) - Date.parse(c.ultimo)) / 864e5);
-  const noi = c.righe.find((r) => r.noi), altri = c.righe.filter((r) => !r.noi && r.rank);
-  const nostri = noi.punti ?? p.dati, stima = (r) => r.punti + r.v7 * resta;
-  const soglia = altri.map(stima).sort((x, y) => y - x)[9], decimo = altri[9], cinq = altri.at(-1);
-  const serve = Math.max(0, (soglia - nostri) / resta);
-  const g = D.stats.days.map(giorno), vol = g.reduce((t, x) => t + x.vol, 0), spesa = -g.reduce((t, x) => t + x.netto, 0);
-  const pPerDollaro = vol ? (p.dati + p.pending) / vol : 0, costo = vol ? spesa / vol : 0;
-  const cresc = (r) => (r.vPrima ? `${num((100 * (r.v7 - r.vPrima)) / r.vPrima, 0, true)}%` : "nuovo");
-  const t10 = altri.slice(0, 10), v10 = t10.reduce((t, r) => t + r.v7, 0) / 10, v10p = t10.reduce((t, r) => t + r.vPrima, 0) / 10;
-  const dd = (d) => new Date(d).toLocaleDateString("it-IT", { day: "2-digit", month: "2-digit", timeZone: "UTC" });
-  $("classificaNota").textContent = `punti accreditati fino al giorno ${dd(c.ultimo)} (Arch accredita ogni giorno alle 11:00 italiane i punti del giorno prima) · ${num(c.totale_portafogli)} portafogli, ${num(c.totale_punti)} punti in tutto · ` +
-    `stima = se ognuno tiene la velocità degli ultimi 7 giorni per i ${num(resta)} giorni che mancano al ${dd(FINE)} · volume e costo calcolati con i nostri ${num(pPerDollaro, 2)} punti per 1 $ e ${num(costo * 100, 3)}% di costo`;
-  $("top50").innerHTML = `<table><tr><th>#</th><th>portafoglio</th><th class="n">punti</th><th class="n">punti/giorno (7 gg)</th><th class="n">7 gg prima</th><th class="n">crescita</th><th class="n">ultimo giorno</th><th class="n">stima ${dd(FINE)}</th></tr>` +
-    [...c.righe].sort((x, y) => (y.punti ?? nostri) - (x.punti ?? nostri)).map((r) => `<tr${r.noi ? ' class="gial"' : ""}><td>${r.rank ?? p.rank ?? "-"}</td><td>${r.noi ? "<b>NOI</b>" : r.pubkey.slice(0, 6) + "…" + r.pubkey.slice(-4)}</td>
-      <td class="n">${num(r.punti ?? nostri)}</td><td class="n"><b>${num(r.v7)}</b></td><td class="n tenue">${num(r.vPrima)}</td>
-      <td class="n ${r.vPrima ? col(r.v7 - r.vPrima) : "tenue"}">${cresc(r)}</td><td class="n tenue">${num(r.ieri)}</td><td class="n">${num((r.punti ?? nostri) + r.v7 * resta)}</td></tr>`).join("") + "</table>";
-  return `
-  <div><h2>Noi</h2><div class="grande">${p.rank ? p.rank + "º" : "-"}</div><div class="sotto">${num(nostri)} punti accreditati · <b>${num(noi.v7)}</b> al giorno (7 gg), ${cresc(noi)} sui 7 prima</div></div>
-  <div><h2>10º posto oggi</h2><div class="grande">${num(decimo.punti)}</div><div class="sotto">ci mancano ${num(Math.max(0, decimo.punti - nostri))} punti · fa ${num(decimo.v7)} al giorno · media top 10: ${num(v10)} al giorno (${num(v10p ? (100 * (v10 - v10p)) / v10p : 0, 0, true)}%)</div></div>
-  <div><h2>50º posto oggi</h2><div class="grande">${num(cinq.punti)}</div><div class="sotto">${nostri >= cinq.punti ? "siamo dentro i top 50" : `ci mancano ${num(cinq.punti - nostri)} punti`} · fa ${num(cinq.v7)} al giorno</div></div>
-  <div><h2>Soglia top 10 al ${dd(FINE)} (stima)</h2><div class="grande">${num(soglia)}</div><div class="sotto">noi a questa velocità: ${num(nostri + noi.v7 * resta)} punti</div></div>
-  <div><h2>Ritmo per la top 10</h2><div class="grande ${noi.v7 >= serve ? "su" : "giu"}">${num(serve)}</div>
-    <div class="sotto">punti al giorno (noi ${num(noi.v7)}) · ${pPerDollaro ? `circa <b>${num(serve / pPerDollaro)} $</b> di volume al giorno, costo circa ${num(serve / pPerDollaro * costo)} $ al giorno` : "volume: nessun dato"}</div></div>`;
+// Hopium: ipotesi (19/12) i 500.000 punti di Season 0 sono il 15% di tutti i punti; valore = nostra quota dei punti × quota della supply ai punti × FDV.
+const TOT_PUNTI = S0 / 0.15, QUOTE = [0.05, 0.125, 0.25];
+function hopium() {
+  const p = D.punti;
+  if (!p) { $("hopiumNota").textContent = ""; return '<div class="vuoto gial">Non disponibile: servono i punti di Arch</div>'; }
+  const tab = (t, punti) => `<div><h2>${t}: ${num(punti)} (${num((100 * punti) / TOT_PUNTI, 2)}%)</h2><table><tr><th>FDV</th>${QUOTE.map((x) => `<th class="n">${num(100 * x, x === 0.125 ? 1 : 0)}%</th>`).join("")}</tr>` +
+    [100, 200, 300].map((v) => `<tr><td>${v} M $</td>${QUOTE.map((x) => `<td class="n">${num((punti / TOT_PUNTI) * x * v * 1e6)}</td>`).join("")}</tr>`).join("") + "</table></div>";
+  $("hopiumNota").textContent = `% = quota della supply ai punti · ipotesi: Season 0 = 15% dei punti, ${num(TOT_PUNTI)} in tutto (nessuna fonte ufficiale)`;
+  return tab("Punti accumulati", p.dati) + tab("Con il pending di adesso", p.dati + p.pending);
 }
 
 function ore() {
@@ -331,12 +247,12 @@ async function aggiorna() {
       $("banda").style.display = "block";
       $("banda").textContent = "Il bot è in SIMULAZIONE (config.json, \"simulazione\": true): nessun ordine vero, qui sotto c'è solo il suo registro.";
       $("stato").className = "chip pausa"; $("stato").textContent = "simulazione";
-      ["kpi", "gambe", "ordini", "giorni", "ore", "fills", "punti", "classifica", "attivita", "valore"].forEach((id) => ($(id).innerHTML = ""));
+      ["kpi", "gambe", "ordini", "giorni", "ore", "fills", "punti", "hopium"].forEach((id) => ($(id).innerHTML = ""));
     } else {
       $("banda").style.display = "none";
       const [cl, t] = stato(); $("stato").className = "chip " + cl; $("stato").textContent = t;
       $("kpi").innerHTML = kpi(); $("gambe").innerHTML = coppia(); $("ordini").innerHTML = ordini(); $("giorni").innerHTML = giorni(); $("ore").innerHTML = ore(); $("fills").innerHTML = fills();
-      $("punti").innerHTML = puntiCarte(); $("classifica").innerHTML = classificaCarte(); $("attivita").innerHTML = attivitaCarte(); $("valore").innerHTML = valoreCarte();
+      $("punti").innerHTML = puntiCarte(); $("hopium").innerHTML = hopium();
       const u = D.fills.at(-1)?.time_ms;
       if (u) $("stato").textContent += ` · ultimo movimento ${ora(u)} (${Math.floor((Date.now() - u) / 6e4)} min fa)`;
     }

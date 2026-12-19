@@ -5,15 +5,17 @@
 Non manda ordini e risponde solo al chat id salvato in `chiavi/telegram.json`.
 
 ## Cosa fa
-- **Menu** (`/arch` o `/start`): un messaggio con 8 pulsanti che cambiano la scheda sul posto: Arch (conto, risultato e volume di oggi,
-  coppia aperta con stop e take profit, API key), Esecuzioni, Giorni, Ordini, ⭐ Punti, 🏆 Classifica, 📈 Attività, 💰 Valore. `/stato` e `/punti` rispondono subito.
+- **Menu** (`/arch` o `/start`): un messaggio con 6 pulsanti che cambiano la scheda sul posto: Arch (conto, risultato e volume di oggi,
+  coppia aperta con stop e take profit, posizioni aperte a mano, API key), Esecuzioni, Giorni, Ordini, ⭐ Punti, 🚀 Hopium. `/stato`, `/punti` e `/hopium` rispondono subito.
 - **Avvisi** (solo quelli importanti, mai uno a ogni giro): dalle righe nuove di `registro.log` (versione nuova del bot, stop scattato,
-  stop o take profit eseguito, stop non messo o mancante, tetto di perdita, errore, API key da rinnovare, bot fermo) e dal conto su Arch
+  stop o take profit eseguito, stop non messo o mancante, tetto di perdita (una volta al giorno), errore, API key da rinnovare, bot fermo) e dal conto su Arch
   (bot fermo senza dirlo, una gamba aperta da sola da più di 10 minuti, nessuno stop sull'exchange da più di 5 minuti, API key sotto i 5 giorni).
 - **Riassunto alle 21:05** (ora del computer): volume e risultato di oggi, conto, punti e costo dei punti.
 - "Oggi" è il giorno UTC, come per il bot e per Arch: i messaggi dicono da che ora parte ("dalle 01:00" in Italia d'inverno).
-- Punti, classifica, attività e valore vengono da richieste non documentate del sito di Arch (pagina Rewards): se Arch le cambia, la scheda dice "non disponibile".
-  Il **Valore** è un'ipotesi (200 M $ di valutazione, quote dei lanci simili, nessuna fonte ufficiale su token e date): dillo all'utente se te lo chiede.
+- **Punti** (Season 1, dal 19/12/2026): ogni settimana Arch divide 250.000 punti in proporzione alle commissioni pagate, chiude il sabato alle 01:00 italiane.
+  La scheda mostra punti totali, ultima settimana ricevuta, pending (quota provvisoria del pool di questa settimana), quota dei punti usciti, volume e costo della settimana.
+- I punti vengono da una richiesta non documentata del sito di Arch (pagina Rewards): se Arch la cambia, la scheda dice "non disponibili".
+- **Hopium** è un'ipotesi (Season 0 = 15% di tutti i punti; FDV 100/200/300 M $ e 5/12,5/25% della supply ai punti; nessuna fonte ufficiale su token e date): dillo all'utente se te lo chiede.
 
 ## Collegarlo (ultimo passo della configurazione)
 1. L'utente crea il bot con @BotFather seguendo `Guida bot Telegram.pdf` (capitolo 1) e ottiene il **token**.
