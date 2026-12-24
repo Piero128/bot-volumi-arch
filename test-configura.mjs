@@ -9,6 +9,7 @@ import { delimiter, join } from "node:path";
 
 const SEGRETO = "11".repeat(32), conti = {}, scritture = [], base = mkdtempSync(join(tmpdir(), "prova è (1) "));   // spazi, accenti e parentesi nel percorso apposta
 const LINUX = process.platform === "linux", MAC = process.platform === "darwin";
+const MAC_VERO = MAC && !process.env.FINESTRA_FINTA;   // sui Mac Intel con macOS 26 di GitHub il Terminale di Apple resta bloccato anche con un file banale
 const mk = (market, symbol, p) => ({ market, symbol, bid: p - 1, ask: p + 1, mark_price: p, lots_per_unit: 10000, max_order_lots: 1e7, taker_fee_ppm: 200 });
 const arch = createServer((q, r) => {
   const u = new URL(q.url, "http://x"), c = conti[u.searchParams.get("account")];
@@ -32,6 +33,7 @@ function caso(n, usd, chiavi = {}, altro = {}) {
   config();
   for (const c of ["xdg-open", "gsettings"]) writeFileSync(join(casa, "bin", c), "#!/bin/sh\n", { mode: 0o755 });
   writeFileSync(join(casa, "bin", "ptyxis"), `#!/bin/bash\nshift\necho $$ > "$HOME/finestra.pid"\nexec script -qfc "$(printf '%q ' "$@")" /dev/null </dev/null\n`, { mode: 0o755 });   // terminale finto
+  if (MAC && !MAC_VERO) writeFileSync(join(casa, "bin", "open"), `#!/bin/bash\n[[ "$1" == *.command ]] && exec bash "$1" </dev/null >/dev/null 2>&1\nexit 0\n`, { mode: 0o755 });
   const env = { ...process.env, HOME: casa, USERPROFILE: casa, APPDATA: casa, PORTA: "18091", DISPLAY: ":99", XDG_CONFIG_HOME: join(casa, ".config"), PATH: join(casa, "bin") + delimiter + process.env.PATH };
   const chiave = (dove, publicKey) => writeFileSync(join(casa, dove), JSON.stringify({ networkId: "mainnet", account, publicKey, secretKey: SEGRETO }));
   const lancia = (...a) => new Promise((fine) => {
@@ -100,7 +102,7 @@ try {
     assert.equal(f.codice, 0, f.testo + reg);
     assert.ok(reg.includes("ore agitate") && reg.trimEnd().endsWith("bot fermo, nessuna posizione aperta"), reg);
     assert.equal((await x.c("ferma")).testo.trim(), "il bot non è acceso con avvia.mjs");
-    if (MAC) {                                      // l'avvio automatico vero: lo stesso che fa il Mac quando si entra nell'account
+    if (MAC_VERO) {                                 // l'avvio automatico vero: lo stesso che fa il Mac quando si entra nell'account
       const lc = (...a) => spawnSync("launchctl", a, { encoding: "utf8" }), utente = `gui/${process.getuid()}`, b = lc("bootstrap", utente, auto);
       assert.equal(b.status, 0, b.stderr);
       assert.ok(await attendi(async () => (await dash()).conto.equity === 7e8), "l'avvio automatico non apre il bot");

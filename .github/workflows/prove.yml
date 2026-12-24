@@ -12,8 +12,7 @@ jobs:
         node: [20, 24]
         include:                 # Mac Intel e Apple Silicon
           - { os: macos-15-intel, node: 24 }
-          - { os: macos-26-intel, node: 20 }
-          - { os: macos-26-intel, node: 24 }
+          - { os: macos-26-intel, node: 20, finestra_finta: 1 }   # qui il Terminale di Apple non si apre nemmeno con un file banale
           - { os: macos-26, node: 24 }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
@@ -30,6 +29,8 @@ jobs:
           test -f chiavi/token-telegram.txt
       - name: Prove
         run: npm test
+        env:
+          FINESTRA_FINTA: ${{ matrix.finestra_finta }}
       - name: Se fallisce, cosa era acceso
         if: failure()
         shell: bash
