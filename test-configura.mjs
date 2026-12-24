@@ -8,7 +8,7 @@ import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 
 const SEGRETO = "11".repeat(32), conti = {}, scritture = [], base = mkdtempSync(join(tmpdir(), "prova è (1) "));   // spazi, accenti e parentesi nel percorso apposta
-const LINUX = process.platform === "linux", MAC = process.platform === "darwin", WIN = process.platform === "win32";
+const LINUX = process.platform === "linux", MAC = process.platform === "darwin";
 const mk = (market, symbol, p) => ({ market, symbol, bid: p - 1, ask: p + 1, mark_price: p, lots_per_unit: 10000, max_order_lots: 1e7, taker_fee_ppm: 200 });
 const arch = createServer((q, r) => {
   const u = new URL(q.url, "http://x"), c = conti[u.searchParams.get("account")];
@@ -108,8 +108,8 @@ try {
   }
   console.log("configura OK");
 } finally {
-  if (WIN) spawnSync("taskkill", ["/F", "/T", "/FI", "WINDOWTITLE eq Bot Arch*"]);   // la finestra terrebbe occupata la cartella
   try { process.kill(Number(readFileSync(join(base, "caso 5/finestra.pid"), "utf8")), "SIGKILL"); } catch {}   // la finestra finta resterebbe aperta, come quella vera
   arch.close(); arch.closeAllConnections();
-  rmSync(base, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 });
+  // su Windows la finestra vera resta aperta, come deve, e tiene occupata la sua cartella
+  try { rmSync(base, { recursive: true, force: true }); } catch (e) { console.log(`cartella di prova non cancellata (${e.code}): ${base}`); }
 }
