@@ -13,7 +13,7 @@ jobs:
         include:                 # Mac Intel e Apple Silicon
           - { os: macos-15-intel, node: 24 }
           - { os: macos-26-intel, node: 20 }
-          - { os: macos-15, node: 20 }
+          - { os: macos-26-intel, node: 24 }
           - { os: macos-26, node: 24 }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10

@@ -84,6 +84,7 @@ try {
     const x = caso(5, 700, { [A]: 30 }); x.chiave("Downloads/k.json", A);
     const p = await x.c("--senza-telegram").then(() => x.c("parti")), auto = join(x.casa, LINUX ? ".config/autostart/bot-volumi-arch.desktop" : MAC ? "Library/LaunchAgents/bot-volumi-arch.plist" : "Microsoft/Windows/Start Menu/Programs/Startup/bot-arch.bat");
     assert.equal(p.codice, 0, p.testo);
+    console.log(p.testo.match(/bot acceso.*? s\)/)?.[0]);
     assert.equal(x.leggi("config.json").simulazione, false);
     if (LINUX) assert.ok(readFileSync(auto, "utf8").includes(`Exec=ptyxis -- bash "${join(x.bot, "avvia-finestra.sh")}"`));
     assert.equal((await x.lancia("avvia.mjs")).codice, 1);     // seconda copia rifiutata

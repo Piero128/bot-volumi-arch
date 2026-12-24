@@ -54,7 +54,7 @@ Se l'utente ne vuole altri, scrivili in `config.json` (tabella sotto) e rilancia
 - Riassumi all'utente il RIEPILOGO in poche righe, con il costo, il tetto di perdita e i rischi del capitolo 7 del PDF. Se c'è la riga ⚠️ su una posizione
   già aperta, digli chiaramente che il bot la chiuderà. Digli anche che il computer deve restare acceso, che il bot ripartirà da solo dopo un riavvio
   e che toglierai la sospensione automatica. Chiedi: **«Parto con i soldi veri?»** e aspetta un sì scritto.
-- `node configura.mjs parti`: apre la finestra del bot (bot, dashboard e Telegram), prepara l'avvio automatico, toglie la sospensione con la corrente collegata
+- `node configura.mjs parti` (tempo massimo 5 minuti): apre la finestra del bot (bot, dashboard e Telegram), prepara l'avvio automatico, toglie la sospensione con la corrente collegata
   e apre la dashboard http://localhost:8091.
 - Controlla `registro.log` finché il primo giro vero non arriva a "coppia aperta" (pochi minuti; dalle 13 alle 18 italiane non apre giri) e diglielo.
   Se compare `ERRORE` o `STOP`, leggi la riga e risolvi con la tabella in fondo.
