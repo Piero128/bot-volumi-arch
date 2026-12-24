@@ -2,8 +2,8 @@
 // Dal conto usa solo il numero del conto e la chiave pubblica (le letture di Arch non hanno bisogno di firma); la chiave segreta non viene mai letta.
 // Uso: node dashboard.mjs        (PORTA=8092 node dashboard.mjs per un'altra porta)
 import { createServer } from "node:http";
-import { readFileSync, existsSync } from "node:fs";
-import { pathToFileURL } from "node:url";
+import { readFileSync, existsSync, realpathSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 
 // config.predefinita.json arriva con gli aggiornamenti; config.json (personale, mai sovrascritto) contiene solo i campi cambiati
 const leggiJson = (f) => existsSync(f) ? JSON.parse(readFileSync(f, "utf8")) : {};
@@ -58,7 +58,8 @@ export async function dati(leggero = false) {
 }
 
 // il server parte solo con node dashboard.mjs, non quando telegram.mjs importa dati()
-if (import.meta.url === pathToFileURL(process.argv[1]).href) createServer(async (q, r) => {
+// (realpath: la cartella può essere raggiunta da un collegamento, come /tmp sul Mac)
+if (fileURLToPath(import.meta.url) === realpathSync(process.argv[1])) createServer(async (q, r) => {
   try {
     if (q.url === "/dati") {
       const d = await dati();
