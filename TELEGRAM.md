@@ -17,21 +17,20 @@ Non manda ordini e risponde solo al chat id salvato in `chiavi/telegram.json`.
 - I punti vengono da una richiesta non documentata del sito di Arch (pagina Rewards): se Arch la cambia, la scheda dice "non disponibili".
 - **Hopium** è un'ipotesi (Season 0 = 15% di tutti i punti; FDV 100/200/300 M $ e 5/12,5/25% della supply ai punti; nessuna fonte ufficiale su token e date): dillo all'utente se te lo chiede.
 
-## Collegarlo (ultimo passo della configurazione)
-1. L'utente crea il bot con @BotFather seguendo `Guida bot Telegram.pdf` (capitolo 1) e ottiene il **token**.
-2. Crea `chiavi/telegram.json` con dentro `{"token": "INCOLLA-QUI-IL-TOKEN"}` e aprilo all'utente nell'editor di testo
-   (Linux `xdg-open`, macOS `open -t`, Windows `notepad`). L'utente incolla il token al posto della scritta e salva.
-   **Non chiedergli di incollarlo nella chat** e non stamparlo mai. Per controllare che ci sia: `node -e "console.log(require('./chiavi/telegram.json').token.length > 30)"`.
-3. Lancia `node telegram.mjs collega` e di' all'utente di aprire il suo bot su Telegram, premere **Avvia** e scrivergli un messaggio qualsiasi.
-   Il programma salva il chat id di chi scrive e risponde "Collegato". Controlla con l'utente che il nome stampato sia il suo.
-4. Prova senza mandare niente: `node telegram.mjs prova` stampa tutte le schede e il riassunto della sera (con `"simulazione": false` e la API key al suo posto, circa un minuto).
-5. Da qui in poi parte da solo con `node avvia.mjs`, insieme al bot e alla dashboard. Se il bot gira già, riavvia `avvia.mjs` (Ctrl+C una volta, aspetta "bot fermo", rilancia)
-   oppure lancia `node telegram.mjs` in un'altra finestra. All'avvio arriva il messaggio "Bot Telegram di Arch avviato".
+## Collegarlo
+Lo fa `node configura.mjs` (vedi `AGENTS.md`):
+1. l'utente crea il bot con @BotFather (`Guida bot Telegram.pdf`), incolla il **token** in `chiavi/token-telegram.txt`, che si apre da solo, salva,
+   poi apre il suo bot su Telegram e preme **Avvia**. **Non chiedergli il token nella chat** e non stamparlo mai;
+2. rilanciando `node configura.mjs` il token passa in `chiavi/telegram.json`, il file di testo sparisce, il programma salva il chat id di chi ha scritto
+   al bot e risponde "Collegato". Controlla con l'utente che il nome stampato sia il suo.
+
+`node telegram.mjs prova` stampa tutte le schede senza mandare niente (con `"simulazione": false` e la API key al suo posto, circa un minuto).
+Parte da solo con il bot; se il bot era già acceso, riavvialo. All'avvio arriva il messaggio "Bot Telegram di Arch avviato".
+Per collegarlo dopo aver scelto `--senza-telegram`: togli `"telegram": false` da `config.json` e rilancia `node configura.mjs`.
 
 ## Problemi
 | messaggio | cosa fare |
 |---|---|
-| `manca il token del bot Telegram` | rifare il punto 2 |
-| `manca il chat id` | rifare il punto 3 |
-| `Telegram: Unauthorized` | token sbagliato o rigenerato con BotFather: l'utente rimette quello giusto nel file |
+| `Telegram rifiuta quel token` | token sbagliato o rigenerato con BotFather: l'utente incolla quello giusto nel file che si riapre |
+| `nessun messaggio arrivato` | l'utente non ha ancora premuto Avvia nel suo bot: quando l'ha fatto, rilancia `node configura.mjs` |
 | `Telegram: Conflict` | `telegram.mjs` acceso due volte con lo stesso token: lasciarne acceso uno solo |

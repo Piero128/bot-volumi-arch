@@ -8,48 +8,58 @@ Un giro apre le due gambe con ordini limit al prezzo del market maker, le tiene 
 ## Come si installa: lo fa il tuo Claude
 Apri Claude Code (o un agente simile) sul computer che resterà acceso e scrivigli:
 
-> Installa e avvia per me il bot di questo repository: https://github.com/Piero128/bot-volumi-arch.
-> Clonalo, poi segui AGENTS.md passo per passo.
+> Installa e avvia per me il bot di questo repository: https://github.com/Piero128/bot-volumi-arch
 
-Fa tutto lui. A te chiede solo quattro cose che non può fare al posto tuo:
-1. entrare su **app.arch.network** con il tuo wallet e mettere almeno **600 $ in aUSD sul conto Perps**;
-2. scaricare la **API key** (pulsanti *Generate API key* e *Download key*: lui ti dice dove);
-3. se vuoi Telegram: creare il tuo bot con **@BotFather** e incollare il token nel file che ti apre (`Guida bot Telegram.pdf`);
-4. dire **sì** prima di partire con i soldi veri.
+*Se sei l'agente: clona il repository sul computer dell'utente e segui `AGENTS.md` passo per passo.*
 
-API key e token **non incollarli mai nella chat**: lui li legge dai file.
+## Cosa fai tu
+**1. I soldi su Arch**
+1. Entra su [app.arch.network](https://app.arch.network) con wallet, Google o email. Finché è "coming soon" serve un invito o la
+   [lista d'attesa](https://app.arch.network/waitlist?ref=c09c948bb6f6167593ebacec1c48886c).
+2. [Deposita](https://app.arch.network/trade?flow=deposit) **USDC**, mai USDT. La prima volta manda pochi USDC e controlla che arrivino.
+3. Nella pagina Trade, in basso a destra, premi **Transfer Perps ⇄ Spot** e sposta tutto da Spot a Perps. Consigliati **600 $**, minimo 300 $.
+
+**2. La API key**
+1. Con i soldi già su Perps, apri [app.arch.network/api-keys](https://app.arch.network/api-keys) e premi **Generate API key**.
+2. Firma con il wallet: è solo una firma, non parte nessuna transazione e non si paga niente.
+3. Premi **Download key** e lascia il file nei download: il tuo Claude lo trova e lo sistema.
+
+La chiave non può prelevare e dura 30 giorni. **Non mandarla a nessuno e non incollarla in chat.**
+
+**3. Telegram, se lo vuoi**
+1. Apri **@BotFather**, scrivi `/newbot`, scegli nome e username (passo per passo in `Guida bot Telegram.pdf`).
+2. Incolla il token nel file che ti si apre, salva, poi apri il tuo bot e premi **Avvia**.
+
+**4. Il sì**: il tuo Claude ti dice importi, costo e rischi e parte con i soldi veri solo quando rispondi **sì**.
 
 ## Dopo
-- Il bot gira in una finestra del terminale: lasciala aperta e il computer acceso, senza sospensione.
+- Il bot gira in una finestra del terminale: lasciala aperta e il computer acceso. Se il computer si riavvia, il bot riparte quando entri nel tuo account.
 - Dashboard: **http://localhost:8091**. Su Telegram: `/arch` per il menu, `/stato`, `/punti`, `/hopium`.
-- **Per fermarlo**: Ctrl+C **una volta** nella finestra del bot e aspetta "bot fermo".
-- **Aggiornamenti**: quando esce una versione nuova arriva l'avviso "C'è una versione nuova del bot". Di' al tuo Claude «aggiorna il bot».
-- **Ogni 30 giorni** la API key scade (arriva l'avviso prima): di' al tuo Claude «rinnova la API key».
-- Dopo un riavvio del computer: di' al tuo Claude «riavvia il bot».
+- Per il resto chiedi al tuo Claude: «ferma il bot», «riavvia il bot», «aggiorna il bot», «rinnova la API key» (ogni 30 giorni: l'avviso arriva prima).
 
 ## A mano (per chi preferisce)
+Servono Git e Node.js 20 o più recente.
 ```
 git clone https://github.com/Piero128/bot-volumi-arch.git
 cd bot-volumi-arch
-npm ci
-node test-firma.mjs            # deve dire "firma OK"
+node configura.mjs           # da rilanciare finché non stampa il RIEPILOGO
+node configura.mjs parti     # soldi veri
 ```
-API key in `chiavi/arch-prime-api-key-mainnet.json`, poi `config.json` con `{ "simulazione": false }` e `node avvia.mjs`
-(bot + dashboard + Telegram). Senza `config.json` il bot gira in simulazione: prezzi veri, ordini finti.
-Telegram: `chiavi/telegram.json` con `{"token": "..."}`, poi `node telegram.mjs collega` e scrivi al tuo bot (dettagli in `TELEGRAM.md`).
 
 | comando | cosa fa |
 |---|---|
-| `node avvia.mjs` | avvia bot, dashboard e Telegram insieme. **Ctrl+C una volta**: chiude il giro in corso e si ferma senza posizioni |
+| `node configura.mjs` | prepara tutto e dice cosa manca. Non manda ordini veri |
+| `node configura.mjs parti` | parte con i soldi veri: bot, dashboard, Telegram e avvio automatico |
+| `node configura.mjs ferma` | chiude il giro in corso e spegne tutto (come **Ctrl+C una volta** nella finestra del bot) |
+| `node configura.mjs togli-avvio` | il bot non riparte più da solo dopo un riavvio |
 | `node bot.mjs stato` | posizioni, conto e volume di oggi |
 | `node bot.mjs resoconto` | costi veri giorno per giorno |
 | `node bot.mjs chiudi` | annulla gli ordini del bot e chiude le due gambe |
-| `node telegram.mjs prova` | stampa le schede del Telegram senza mandarle |
-| `./aggiorna.sh` / `aggiorna.bat` | scarica l'ultima versione (a bot fermo) |
+| `./aggiorna.sh` / `aggiorna.bat` | ferma il bot e scarica l'ultima versione |
 
 ## Le impostazioni
 - `config.predefinita.json`: le regole di serie. Non modificarlo: arriva con gli aggiornamenti.
-- `config.json`: le **tue** modifiche, solo i campi che cambiano (es. `{ "simulazione": false, "gambe": { "ETH-PERP": 250, "BTC-PERP": -250 } }`).
+- `config.json`: le **tue** modifiche, solo i campi che cambiano (elenco in `AGENTS.md`).
 - Creati dal bot: `stato.json` (**non cancellarlo**), `registro.log` (orari UTC), `fills.csv` (tutte le esecuzioni).
 
 Usalo con il tuo conto, il tuo wallet e i tuoi soldi. Nessuna garanzia: è un exchange nuovo e il bot può perdere.

@@ -4,11 +4,11 @@
   "description": "Bot volumi su Arch Prime: coppia long ETH / short BTC con ordini limit",
   "main": "bot.mjs",
   "scripts": {
-    "start": "node bot.mjs",
+    "start": "node avvia.mjs",
     "stato": "node bot.mjs stato",
     "resoconto": "node bot.mjs resoconto",
     "dashboard": "node dashboard.mjs",
-    "test": "node test-firma.mjs"
+    "test": "node test-firma.mjs && node test-configura.mjs"
   },
   "keywords": [],
   "author": "",

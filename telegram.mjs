@@ -1,7 +1,7 @@
 // Bot Telegram solo per Arch: avvisi del bot volumi, menu a pulsanti (Arch, Esecuzioni, Giorni, Ordini, Punti, Hopium),
 // riassunto alle 21:05. Solo lettura: non manda ordini e da Telegram non si comanda niente. Risponde solo al chat id in chiavi/telegram.json.
 // Uso: node telegram.mjs            (di solito parte da solo con node avvia.mjs)
-//      node telegram.mjs collega    (una volta: aspetta un messaggio al bot e salva il chat id di chi lo manda)
+//      node telegram.mjs collega    (lo lancia configura.mjs, una volta: aspetta un messaggio al bot e salva il chat id di chi lo manda)
 //      node telegram.mjs prova      (stampa tutte le schede e il riassunto della sera nel terminale, senza Telegram)
 import { readFileSync, writeFileSync, existsSync, statSync, openSync, readSync, closeSync, renameSync } from "node:fs";
 import { execFileSync } from "node:child_process";
@@ -27,10 +27,10 @@ async function tg(metodo, corpo = {}) {
 
 // --- collega: il primo messaggio che arriva al bot dà il chat id
 if (process.argv[2] === "collega") {
-  const io = await tg("getMe");
+  const io = await tg("getMe").catch((e) => { console.log(e.message); process.exit(e.message.includes("Unauthorized") ? 3 : 1); });   // 3 = token sbagliato
   console.log(`Scrivi un messaggio qualsiasi a @${io.username} su Telegram (aspetto 5 minuti)...`);
   let offset = 0;
-  for (const fine = Date.now() + 5 * 6e4; Date.now() < fine;) {
+  for (const fine = Date.now() + (Number(process.argv[3]) || 300) * 1000; Date.now() < fine;) {
     for (const u of await tg("getUpdates", { offset, timeout: 25 })) {
       offset = u.update_id + 1;
       const c = u.message?.chat;
@@ -78,11 +78,11 @@ function tipo(o) {
 
 // [va bene, testo]. Le pause previste (ore ferme, obiettivo raggiunto, inizio del giorno UTC) non contano come fermo.
 function statoBot(d) {
-  const ora = Date.now(), f = d.fills, ultimo = f.length ? f.at(-1).time_ms : 0, adesso = new Date(), h = adesso.getHours();
+  const ora = Date.now(), f = d.fills, ultimo = f.length ? f.at(-1).time_ms : 0, [h, mi] = hm(ora).split(":").map(Number);   // ora italiana, come il bot
   const [ da_, a ] = cfg.ore_ferme ?? [0, 0], aperte = gambe(d).filter((g) => g.pos);
   if (!aperte.length && h >= da_ && h < a) return [true, `pausa delle ${da_}-${a}`];
   if (!aperte.length && oggi(d).vol >= cfg.volume_giornaliero_usd) return [true, "obiettivo di oggi raggiunto"];
-  const finePausa = a && h >= a ? new Date(adesso).setHours(a, 0, 0, 0) : 0;
+  const finePausa = a && h >= a ? ora - ((h - a) * 60 + mi) * 6e4 : 0;
   const minuti = (ora - Math.max(ultimo, finePausa, inizioOggi())) / 6e4;
   const tenuta = Math.max(...cfg.tenuta_min), pausa = Math.max(...cfg.pausa_min);
   if (minuti > (aperte.length ? tenuta + 15 : pausa + 25)) return [false, `fermo? nessun movimento da ${Math.floor((ora - ultimo) / 6e4)} min`];
@@ -205,7 +205,7 @@ const menu = async (vista) => invia(await scheda(vista), { reply_markup: tastier
 const st = leggiJson(STATO);
 const salva = () => { writeFileSync(STATO + ".tmp", JSON.stringify(st)); renameSync(STATO + ".tmp", STATO); };
 
-const FRASI = [["C'È UNA VERSIONE NUOVA DEL BOT", "🆕 C'è una versione nuova del bot: fermalo (Ctrl+C una volta), lancia aggiorna e riavvialo."],
+const FRASI = [["C'È UNA VERSIONE NUOVA DEL BOT", "🆕 C'è una versione nuova del bot: di' al tuo Claude «aggiorna il bot»."],
   ["lo STOP è scattato", "🛑 Stop di protezione eseguito"], ["stop o take profit eseguito", "🛑 Una gamba è stata chiusa da stop o take profit: il bot chiude la coppia"],
   ["NON piazzato", "⚠️ Uno stop o take profit non è stato messo sull'exchange"], ["MANCANTE", "⚠️ Manca uno stop sull'exchange"],
   ["TETTO DI PERDITA", "🛑 Il bot si è fermato per il tetto di perdita di oggi"], ["ERRORE:", "🔴 Il bot si è fermato per un errore"], ["STOP:", "🔴 Il bot si è fermato"],
@@ -242,7 +242,7 @@ async function avvisiConto() {
     if (ora - a[k] > attesa * 6e4 && !a[k + "_detto"]) { a[k + "_detto"] = 1; await invia(`⚠️ <b>Arch: ${msg(Math.floor((ora - a[k]) / 6e4))}</b>`); }
   }
   const k = d.chiave_scade_ms ? (d.chiave_scade_ms - ora) / 864e5 : null, oggiStr = new Date().toDateString();
-  if (k !== null && k < 5 && a.chiave !== oggiStr) { a.chiave = oggiStr; await invia(`🔑 Arch: la API key del bot scade fra ${num(k, 1)} giorni. Rinnovala da app.arch.network/api-keys e sostituisci il file in chiavi/.`); }
+  if (k !== null && k < 5 && a.chiave !== oggiStr) { a.chiave = oggiStr; await invia(`🔑 Arch: la API key del bot scade fra ${num(k, 1)} giorni. Scaricane una nuova da app.arch.network/api-keys e di' al tuo Claude «rinnova la API key».`); }
 }
 
 async function sera() {

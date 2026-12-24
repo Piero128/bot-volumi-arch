@@ -1,4 +1,3 @@
 #!/bin/sh
-# Scarica l'ultima versione del bot da GitHub. Prima ferma il bot (Ctrl+C una volta), dopo riavvialo con: node avvia.mjs
-# I tuoi file (config.json, chiavi/, stato.json, fills.csv, registro.log) non vengono toccati.
-cd "$(dirname "$0")" && git pull --ff-only && npm ci && echo "Aggiornato. Ora riavvia il bot: node avvia.mjs"
+# Ferma il bot (chiude il giro in corso) e scarica l'ultima versione da GitHub. Poi riavvialo con: node configura.mjs parti
+cd "$(dirname "$0")" && exec node configura.mjs aggiorna

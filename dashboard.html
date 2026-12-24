@@ -110,11 +110,12 @@ const gambe = () => Object.keys(D.config.gambe).map((s) => {
 });
 
 function stato() {
-  const f = D.fills, ultimo = f.length ? f.at(-1).time_ms : 0, adesso = new Date(), [da, a] = D.config.ore_ferme;
+  const f = D.fills, ultimo = f.length ? f.at(-1).time_ms : 0, [da, a] = D.config.ore_ferme;
+  const [h, mi] = new Date().toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Rome" }).split(":").map(Number);   // ora italiana, come il bot
   const aperte = gambe().filter((g) => g.p);
-  if (!aperte.length && adesso.getHours() >= da && adesso.getHours() < a) return ["pausa", `pausa delle ${da}-${a}`];
+  if (!aperte.length && h >= da && h < a) return ["pausa", `pausa delle ${da}-${a}`];
   if (!aperte.length && oggi().vol >= D.config.obiettivo) return ["pausa", "obiettivo di oggi raggiunto"];
-  const finePausa = a && adesso.getHours() >= a ? new Date(adesso).setHours(a, 0, 0, 0) : 0;
+  const finePausa = a && h >= a ? Date.now() - ((h - a) * 60 + mi) * 6e4 : 0;
   const minuti = (Date.now() - Math.max(ultimo, finePausa, Math.floor(Date.now() / 864e5) * 864e5)) / 6e4;
   if (minuti > (aperte.length ? 60 : 45)) return ["no", `fermo? nessun movimento da ${Math.floor((Date.now() - ultimo) / 6e4)} min`];
   return ["", "bot attivo"];

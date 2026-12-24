@@ -22,6 +22,10 @@ function log(...a) {
   appendFileSync(SIM ? "registro-sim.log" : "registro.log", s + "\n");
 }
 
+// "node configura.mjs ferma" arriva da avvia.mjs come messaggio: come Ctrl+C, funziona anche su Windows
+process.on("message", (m) => { if (m === "ferma" && !fermati) { fermati = true; log("fermo richiesto: chiudo il giro in corso e mi fermo"); } });
+process.channel?.unref();
+
 // --- stato su disco: ultimo nonce (non deve mai ripetersi), ultimo fill registrato, ordini del bot e suo risultato del giorno
 const STATO = SIM ? "stato-sim.json" : "stato.json";
 const stato = existsSync(STATO) ? JSON.parse(readFileSync(STATO, "utf8")) : {};
@@ -356,7 +360,7 @@ function controllaAggiornamenti() {
     execFileSync("git", ["fetch", "-q"], { stdio: "ignore", timeout: 30_000 });
     if (Number(execFileSync("git", ["rev-list", "--count", "HEAD..@{u}"], { stdio: ["ignore", "pipe", "ignore"] }).toString()) > 0) {
       avvisato = true;
-      log("C'È UNA VERSIONE NUOVA DEL BOT: fermalo con Ctrl+C (una volta), poi lancia aggiorna.sh (Windows: aggiorna.bat) e riavvialo con node avvia.mjs");
+      log("C'È UNA VERSIONE NUOVA DEL BOT: di' al tuo Claude «aggiorna il bot» (a mano: aggiorna.sh, Windows aggiorna.bat, poi node configura.mjs parti)");
     }
   } catch {} // niente git o niente rete: nessun avviso, il bot va avanti
 }
@@ -406,7 +410,7 @@ async function main() {
       if (perso > cfg.tetto_perdita_usd) { log(`TETTO DI PERDITA: oggi -${perso.toFixed(2)} $ (tetto ${cfg.tetto_perdita_usd} $). Mi fermo.`); break; }
       if ((await borsa.giorniChiave()) < 1) { log("la API key scade entro un giorno: mi fermo, rinnovala dall'app"); break; }
       if (v >= cfg.volume_giornaliero_usd) { log(`obiettivo di oggi raggiunto (${v.toFixed(0)} $), riprendo domani`); await attendi(600); continue; }
-      const [da, a] = cfg.ore_ferme ?? [0, 0], h = new Date().getHours(); // ora del computer (italiana)
+      const [da, a] = cfg.ore_ferme ?? [0, 0], h = Number(new Date().toLocaleTimeString("it-IT", { timeZone: "Europe/Rome", hour: "2-digit", minute: "2-digit" }).slice(0, 2)); // sempre ora italiana, ovunque sia il computer
       if (h >= da && h < a) { log(`ore agitate (${da}-${a}): nessun giro, riprovo fra 10 minuti`); await attendi(600); continue; }
       controllaAggiornamenti();
       log(`volume di oggi ${v.toFixed(0)} / ${cfg.volume_giornaliero_usd} $, risultato di oggi ${(-perso).toFixed(2)} $`);

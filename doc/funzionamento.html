@@ -43,12 +43,12 @@
 
 <div class="copertina">
   <h1>Bot volumi su Arch Prime</h1>
-  <div class="sotto">Come funziona, quanto costa, come si attiva. Dati aggiornati al 17 dicembre 2026.</div>
+  <div class="sotto">Come funziona, quanto costa, come si attiva. Dati aggiornati al 24 dicembre 2026.</div>
 </div>
 
 <div class="tre">
   <div><small>Volume a giro</small><span class="num">2.000 $</span><small>25 giri ≈ 50.000 $ al giorno</small></div>
-  <div><small>Costo ogni 10.000 $ di volume</small><span class="num">3,5-4,5 $</span><small>simulato 3,44 $ · giorni peggiori 4,63 $</small></div>
+  <div><small>Costo ogni 10.000 $ di volume</small><span class="num">3,5-4,5 $</span><small>misurato 3,99 $ · giorni peggiori 4,63 $ (simulati)</small></div>
   <div><small>Capitale consigliato</small><span class="num">600 $</span><small>in aUSD sul conto Perps</small></div>
 </div>
 
@@ -83,11 +83,11 @@ arch.network/docs/prime/08-glossary (archUSD). Prelievi: li firma solo il wallet
   <li>Il wallet ti chiede una <b>firma</b>: è solo una firma, non parte nessuna transazione e non si paga niente.</li>
   <li>Premi <b>Download key</b>. La chiave segreta viene mostrata <b>una volta sola</b>: se perdi il file, ne generi un'altra.
     Il file contiene quattro campi: <code>networkId</code>, <code>account</code>, <code>publicKey</code>, <code>secretKey</code>.</li>
-  <li>Metti il file nella cartella <code>chiavi/</code> del bot con il nome <code>arch-prime-api-key-mainnet.json</code>.</li>
+  <li>Lascia il file nella cartella dei <b>download</b>: il tuo Claude lo trova e lo sposta al suo posto.</li>
   <li><b>Non mandarlo a nessuno</b>, nemmeno in chat a un assistente: chi ha il file può fare trading sul tuo conto.</li>
 </ol>
-<div class="box"><b>Dura 30 giorni.</b> All'avvio il bot scrive quanti giorni restano e avvisa sotto i 3; con meno di 1 giorno si ferma da solo.
-Per rinnovarla rifai i passi 1-4 e sostituisci il file. Ogni conto può avere fino a 8 chiavi attive, una vale solo per la rete principale (mainnet).</div>
+<div class="box"><b>Dura 30 giorni.</b> L'avviso su Telegram arriva sotto i 5 giorni; con meno di 1 giorno il bot si ferma da solo.
+Per rinnovarla rifai i passi 1-4 e di' al tuo Claude «rinnova la API key». Ogni conto può avere fino a 8 chiavi attive, una vale solo per la rete principale (mainnet).</div>
 <p class="fonte">Fonti: arch.network/docs/perps-api (sezione API keys), arch.network/docs/perps-api/errors-and-limits, arch.network/docs/perps-api/signing.</p>
 
 <h2>3. Come funziona un giro</h2>
@@ -112,8 +112,8 @@ Per questo ogni gamba ha stop e take profit a ±10 $.</p>
   <tr><td>Stop e take profit ±10 $</td><td>Su ogni gamba appena aperta, sull'exchange: valgono anche a bot spento o senza internet. Se uno scatta, il bot chiude subito anche l'altra gamba.</td></tr>
   <tr><td>Stop di protezione</td><td>Mentre una gamba è aperta da sola: apre o chiude l'altra se il prezzo scappa dello 0,15%.</td></tr>
   <tr><td>Chiusura a pari</td><td>Se durante la tenuta la coppia guadagna abbastanza da coprire commissioni e spread del giro, chiude subito.</td></tr>
-  <tr><td>Tetto di perdita</td><td>Se il conto perde più di 30 $ nel giorno, il bot si ferma fino al giorno dopo.</td></tr>
-  <tr><td>Ore ferme 13-18</td><td>Niente giri nuovi nelle ore in cui la coppia si è mossa di più nell'ultimo anno (dati orari).</td></tr>
+  <tr><td>Tetto di perdita</td><td>Se le operazioni del bot perdono più di 30 $ nel giorno UTC, il bot si spegne. Non riparte da solo il giorno dopo: decidi tu se riavviarlo.</td></tr>
+  <tr><td>Ore ferme 13-18</td><td>Niente giri nuovi nelle ore italiane in cui la coppia si è mossa di più nell'ultimo anno (dati orari).</td></tr>
   <tr><td>Stop mancante</td><td>Se Arch rifiuta lo stop di una gamba (3 tentativi), il bot non tiene la coppia aperta: chiude subito il giro.</td></tr>
   <tr><td>Rete e server</td><td>Se Arch o internet non rispondono, riprova da solo per 10 minuti senza rischio di ordini doppi; poi si ferma e chiude una gamba alla volta, lasciando gli stop sull'altra.</td></tr>
   <tr><td>Ripartenza pulita</td><td>All'avvio chiude sempre le posizioni rimaste da un giro interrotto.</td></tr>
@@ -140,7 +140,9 @@ che a volte guadagna e a volte perde.</p>
 </table>
 <p class="fonte"><b>Simulazione</b> su 14 giorni di prezzi al secondo (Binance, che segue Arch al 99%) con le regole attuali e gli ordini al prezzo del maker:
 commissione 0,02% a ogni esecuzione, fatta a 100.000 $ al giorno e riportata qui a 10.000 e 50.000 $. Con gli ordini a metà spread della versione di prima
-la stessa simulazione costava di più (4,68 $ ogni 10.000 $). I giri veri con questo metodo sono iniziati il 17/12/2026: i numeri vanno confermati.</p>
+la stessa simulazione costava di più (4,68 $ ogni 10.000 $).</p>
+<div class="box"><b>Dal vero: 3,99 $ ogni 10.000 $</b>, cioè circa 20 $ al giorno su 50.000 $. Misurato su 50 giri fra il 17 e il 18 dicembre 2026
+(100.000 $ di volume, 500 $ per lato, tenuta 10-20 minuti): 2,00 $ di commissioni e 1,99 $ di prezzo. Con 50 giri l'incertezza è circa ±0,5 $.</div>
 
 <h3>Quanto può oscillare</h3>
 <ul>
@@ -154,33 +156,32 @@ la stessa simulazione costava di più (4,68 $ ogni 10.000 $). I giri veri con qu
 <p>I 500 $ per lato sono il <b>valore della posizione</b>, non i soldi messi. Con leva 3 il margine bloccato è (500 + 500) / 3 ≈ 333 $.
 Con 600 $ sul conto restano circa 270 $ liberi per le oscillazioni e per gli stop: la liquidazione è lontanissima.</p>
 <table>
-  <tr><th>Conto su Perps</th><th>Lati consigliati</th><th class="n">volume a giro</th><th class="n">giri per 50.000 $</th></tr>
-  <tr><td>300 $</td><td>250 $ + 250 $</td><td class="n">1.000 $</td><td class="n">50 (meglio un obiettivo più basso)</td></tr>
+  <tr><th>Conto su Perps</th><th>Lati</th><th class="n">volume a giro</th><th class="n">giri per 50.000 $</th></tr>
+  <tr><td>300 $</td><td>250 $ + 250 $</td><td class="n">1.000 $</td><td class="n">50 (ne fa 25: obiettivo 25.000 $)</td></tr>
   <tr><td>600 $</td><td>500 $ + 500 $ (configurazione di serie)</td><td class="n">2.000 $</td><td class="n">25</td></tr>
-  <tr><td>1.200 $</td><td>1.000 $ + 1.000 $</td><td class="n">4.000 $</td><td class="n">13</td></tr>
+  <tr><td>1.200 $</td><td>1.000 $ + 1.000 $ (solo se lo chiedi)</td><td class="n">4.000 $</td><td class="n">13</td></tr>
 </table>
-<p>Il costo per dollaro di volume non cambia con la taglia: cambiano solo quanti giri servono e quanto oscilla il conto.
+<p>La configurazione sceglie i lati dal saldo, fino a 500 $ per lato; sotto i 300 $ si ferma. Il costo per dollaro di volume non cambia con la taglia: cambiano solo quanti giri servono e quanto oscilla il conto.
 Se aumenti i lati, aumenta in proporzione anche la cifra di stop e take profit (<code>sl_tp_usd</code>) e il tetto di perdita.</p>
 
 <h2>6. Installare e avviare</h2>
 <p><b>Lo fa il tuo Claude.</b> Apri Claude Code (o un agente simile) sul computer che resterà acceso e scrivigli:
-<i>«Installa e avvia per me il bot di questo repository: https://github.com/Piero128/bot-volumi-arch. Clonalo, poi segui AGENTS.md passo per passo.»</i>
-Installa i programmi che mancano, scarica il bot, fa una prova in simulazione, sistema la API key, collega Telegram e lo avvia.
-A te chiede solo quello che non può fare al posto tuo:</p>
+<i>«Installa e avvia per me il bot di questo repository: https://github.com/Piero128/bot-volumi-arch»</i>.
+Installa i programmi, fa una prova in simulazione, sistema la API key, sceglie gli importi dal saldo, collega Telegram e avvia il bot. A te restano quattro cose:</p>
 <ol class="passi">
-  <li>entrare su Arch con il tuo wallet e mettere i fondi sul conto Perps (capitolo 1);</li>
-  <li>scaricare la API key (capitolo 2): il file lo trova e lo sistema lui;</li>
-  <li>se vuoi Telegram: creare il bot con BotFather e incollare il token nel file che ti apre (<code>Guida bot Telegram.pdf</code>);</li>
+  <li>mettere i soldi sul conto Perps (capitolo 1);</li>
+  <li>creare e scaricare la API key (capitolo 2);</li>
+  <li>se vuoi Telegram: creare il bot con BotFather e incollare il token nel file che ti si apre (<code>Guida bot Telegram.pdf</code>);</li>
   <li>dire <b>sì</b> prima di partire con i soldi veri: senza il tuo sì lavora solo in simulazione.</li>
 </ol>
-<p>Il bot gira in una finestra del terminale: lasciala aperta e il computer acceso e collegato alla corrente, <b>senza sospensione</b>
-(il coperchio chiuso di un portatile di solito lo sospende). Per fermarlo: <b>Ctrl+C una volta</b> in quella finestra; il bot chiude il giro in corso
-e si ferma senza posizioni aperte. Dopo un riavvio del computer non riparte da solo: chiedi al tuo Claude «riavvia il bot».</p>
+<p>Il bot gira in una finestra del terminale: lasciala aperta e il computer acceso e collegato alla corrente
+(il coperchio chiuso di un portatile di solito lo sospende). Dopo un riavvio del computer riparte da solo quando entri nel tuo account.</p>
+<p>Per tutto il resto chiedi al tuo Claude: <b>«ferma il bot»</b>, <b>«riavvia il bot»</b>, <b>«aggiorna il bot»</b>, <b>«rinnova la API key»</b>.
+Per fermarlo a mano: <b>Ctrl+C una volta</b> nella sua finestra; chiude il giro in corso e si ferma senza posizioni aperte.</p>
 
 <h3>Aggiornarlo</h3>
 <p>Quando esce una versione nuova arriva l'avviso <b>"C'è una versione nuova del bot"</b> (Telegram, registro e dashboard).
-Chiedi al tuo Claude «aggiorna il bot». A mano: Ctrl+C una volta, <code>./aggiorna.sh</code> (Linux e Mac) o doppio clic su <code>aggiorna.bat</code> (Windows),
-poi <code>node avvia.mjs</code>. I tuoi file (<code>config.json</code>, <code>chiavi/</code>, <code>stato.json</code>, registro ed esecuzioni) non vengono toccati.</p>
+I tuoi file (<code>config.json</code>, <code>chiavi/</code>, <code>stato.json</code>, registro ed esecuzioni) non vengono toccati.</p>
 
 <h3>Telegram</h3>
 <p>Un bot Telegram personale, solo per Arch e solo in lettura: menu a pulsanti con conto, esecuzioni, giorni, ordini, punti della Season 1
@@ -200,11 +201,14 @@ si aggiorna ogni 15 secondi e non comanda niente. Mostra:</p>
 <h3>Comandi utili</h3>
 <table>
   <tr><th>Comando</th><th>Cosa fa</th></tr>
-  <tr><td><code>node avvia.mjs</code></td><td>avvia bot, dashboard (http://localhost:8091) e Telegram</td></tr>
+  <tr><td><code>node configura.mjs</code></td><td>prepara tutto e dice cosa manca; non manda ordini veri</td></tr>
+  <tr><td><code>node configura.mjs parti</code></td><td>parte con i soldi veri: bot, dashboard, Telegram e avvio automatico</td></tr>
+  <tr><td><code>node configura.mjs ferma</code></td><td>chiude il giro in corso e spegne tutto</td></tr>
+  <tr><td><code>node configura.mjs togli-avvio</code></td><td>il bot non riparte più da solo dopo un riavvio</td></tr>
   <tr><td><code>node bot.mjs stato</code></td><td>posizioni, conto e volume di oggi</td></tr>
   <tr><td><code>node bot.mjs resoconto</code></td><td>costi veri giorno per giorno</td></tr>
   <tr><td><code>node bot.mjs chiudi</code></td><td>annulla gli ordini del bot e chiude le due gambe</td></tr>
-  <tr><td><code>./aggiorna.sh</code> / <code>aggiorna.bat</code></td><td>scarica l'ultima versione (a bot fermo)</td></tr>
+  <tr><td><code>./aggiorna.sh</code> / <code>aggiorna.bat</code></td><td>ferma il bot e scarica l'ultima versione</td></tr>
 </table>
 
 <h2>7. Rischi e cose che non sappiamo</h2>
@@ -213,7 +217,7 @@ si aggiorna ogni 15 secondi e non comanda niente. Mostra:</p>
   <li><b>Regole su più conti:</b> la documentazione non dice niente su wash trading o conti collegati. Ognuno usi il proprio conto, il proprio wallet e i propri soldi.</li>
   <li><b>Exchange nuovo:</b> un solo market maker e un dollaro interno (aUSD) coperto da USDC in custodia: la documentazione stessa ricorda che archUSD può valere meno di un dollaro.</li>
   <li><b>Coppia non perfetta:</b> ETH e BTC a volte si separano; stop e tetto di perdita limitano il danno, non lo annullano.</li>
-  <li><b>Computer acceso:</b> se il computer si spegne o si sospende con la coppia aperta, restano solo stop e take profit sull'exchange; al riavvio il bot chiude tutto e riparte.</li>
+  <li><b>Computer acceso:</b> se il computer si spegne o si sospende con la coppia aperta, restano solo stop e take profit sull'exchange; quando rientri nel tuo account il bot riparte e chiude tutto.</li>
   <li><b>Chiave da rinnovare</b> ogni 30 giorni, e da non condividere mai.</li>
 </ul>
 

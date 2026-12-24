@@ -1,5 +1,7 @@
-chiavi/*.json
+chiavi/*
+!chiavi/LEGGIMI.txt
 config.json
+avvia-finestra.*
 stato*.json
 fills*.csv
 registro*.log

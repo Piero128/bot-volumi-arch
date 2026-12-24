@@ -1,0 +1,27 @@
+# A ogni modifica: installazione da zero e prove su Windows, Mac e Linux. Nessuna chiave e nessun ordine vero.
+name: Prove
+on: push
+permissions:
+  contents: read
+jobs:
+  prove:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+        node: [20, 24]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Come un amico appena scaricato il bot (prezzi veri, ordini finti)
+        shell: bash
+        run: |
+          node configura.mjs && codice=0 || codice=$?
+          test "$codice" -eq 2
+          test -f chiavi/token-telegram.txt
+      - name: Prove
+        run: npm test
