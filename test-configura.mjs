@@ -92,8 +92,9 @@ try {
     const attendi = async (f, s = 40) => { for (let n = 0; n < s; n++) { if (await f().catch((e) => { ultimo = `${e.message} ${e.cause?.code ?? ""}`; return false; })) return true; await new Promise((r) => setTimeout(r, 1000)); } return false; };
     const registro = () => existsSync(join(x.bot, "registro.log")) ? readFileSync(join(x.bot, "registro.log"), "utf8") : "";
     assert.ok(await attendi(async () => registro().includes("ore agitate")), "il bot non è partito: " + registro());
-    const dash = `http://127.0.0.1:${LINUX ? 18091 : 8091}/dati`;   // la finestra vera non riceve la variabile PORTA della prova
-    assert.ok(await attendi(async () => (await (await fetch(dash)).json()).conto.equity === 7e8), "la dashboard non risponde: " + ultimo);
+    // la finestra vera può non ricevere la variabile PORTA della prova: vale una delle due porte
+    const dash = () => Promise.any([18091, 8091].map(async (p) => { const r = await fetch(`http://127.0.0.1:${p}/dati`); assert.ok(r.ok); return r.json(); }));
+    assert.ok(await attendi(async () => (await dash()).conto.equity === 7e8), "la dashboard non risponde: " + ultimo);
     const f = await x.c("ferma"), reg = readFileSync(join(x.bot, "registro.log"), "utf8");
     assert.equal(f.codice, 0, f.testo + reg);
     assert.ok(reg.includes("ore agitate") && reg.trimEnd().endsWith("bot fermo, nessuna posizione aperta"), reg);
@@ -101,7 +102,7 @@ try {
     if (MAC) {                                      // l'avvio automatico vero: lo stesso che fa il Mac quando si entra nell'account
       const lc = (...a) => spawnSync("launchctl", a, { encoding: "utf8" }), utente = `gui/${process.getuid()}`, b = lc("bootstrap", utente, auto);
       assert.equal(b.status, 0, b.stderr);
-      assert.ok(await attendi(async () => (await fetch(dash)).ok), "l'avvio automatico non apre il bot");
+      assert.ok(await attendi(async () => (await dash()).conto.equity === 7e8), "l'avvio automatico non apre il bot");
       assert.equal((await x.c("ferma")).codice, 0); lc("bootout", utente, auto);
     }
     await x.c("togli-avvio"); assert.ok(!existsSync(auto));
