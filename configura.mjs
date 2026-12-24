@@ -227,8 +227,8 @@ async function parti() {
   scrivi({ simulazione: false });
   const [c, a] = preparaAvvio();
   spawn(c, a, { detached: true, stdio: "ignore" }).on("error", () => {}).unref();
-  const t0 = Date.now();                            // il Terminale di un Mac lento può metterci più di 30 secondi
-  while (Date.now() - t0 < 90_000 && !(await acceso())) await sleep(1000);
+  const t0 = Date.now();                            // su un Mac lento il Terminale può metterci più di un minuto
+  while (Date.now() - t0 < 180_000 && !(await acceso())) await sleep(1000);
   if (!(await acceso())) errore(`la finestra del bot non si è aperta: aprila tu e lancia "node avvia.mjs" da ${CARTELLA}`);
   console.log(`\n✅ bot acceso nella sua finestra (${Math.round((Date.now() - t0) / 1000)} s); riparte da solo quando l'utente rientra nel computer dopo un riavvio`);
   console.log(nienteSospensione() ? "✅ il computer non va in sospensione da solo quando è collegato alla corrente" : "⚠️ sospensione non disattivata: toglila dalle impostazioni di energia del computer");

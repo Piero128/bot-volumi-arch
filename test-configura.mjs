@@ -90,7 +90,7 @@ try {
     assert.equal((await x.lancia("avvia.mjs")).codice, 1);     // seconda copia rifiutata
     assert.equal((await x.c("parti")).codice, 1);
     let ultimo = "";
-    const attendi = async (f, s = 40) => { for (let n = 0; n < s; n++) { if (await f().catch((e) => { ultimo = `${e.message} ${e.cause?.code ?? ""}`; return false; })) return true; await new Promise((r) => setTimeout(r, 1000)); } return false; };
+    const attendi = async (f, s = 180) => { for (let n = 0; n < s; n++) { if (await f().catch((e) => { ultimo = `${e.message} ${e.cause?.code ?? ""}`; return false; })) return true; await new Promise((r) => setTimeout(r, 1000)); } return false; };
     const registro = () => existsSync(join(x.bot, "registro.log")) ? readFileSync(join(x.bot, "registro.log"), "utf8") : "";
     assert.ok(await attendi(async () => registro().includes("ore agitate")), "il bot non è partito: " + registro());
     // la finestra vera può non ricevere la variabile PORTA della prova: vale una delle due porte
