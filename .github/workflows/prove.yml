@@ -8,11 +8,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest, ubuntu-latest]
+        os: [windows-latest, ubuntu-latest]
         node: [20, 24]
-        exclude:                 # GitHub dà pochi Mac insieme: uno basta
-          - os: macos-latest
-            node: 20
+        include:                 # Mac Intel e Apple Silicon
+          - { os: macos-15-intel, node: 24 }
+          - { os: macos-26-intel, node: 20 }
+          - { os: macos-15, node: 20 }
+          - { os: macos-26, node: 24 }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 10
     steps:
